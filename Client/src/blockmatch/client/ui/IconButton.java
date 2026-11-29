@@ -11,17 +11,18 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
 /** 가운데 아래의 흰 사각 버튼. 아이콘을 선으로 그리고, 안 읽은 메시지 수를 오른쪽 위에 표시할 수 있다. */
 final class IconButton extends JButton {
-    enum Kind { EMOTICON, CHAT, EXIT }
+    enum Kind { EMOTICON, CHAT, SOUND, MUTED, EXIT }
 
-    private static final int SIZE = 54;
+    private static final int SIZE = 48;
     private static final int ICON = 24;
 
-    private final Kind kind;
+    private Kind kind;
     private int badge;
     private boolean active;
 
@@ -37,6 +38,14 @@ final class IconButton extends JButton {
         setOpaque(false);
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
+    /** 상태에 따라 아이콘과 설명을 바꾼다. */
+    void setKind(Kind kind, String description) {
+        this.kind = kind;
+        setToolTipText(description);
+        getAccessibleContext().setAccessibleName(description);
+        repaint();
     }
 
     /** 오른쪽 위에 표시할 숫자. 0이면 표시하지 않는다. */
@@ -65,6 +74,7 @@ final class IconButton extends JButton {
         switch (kind) {
             case EMOTICON -> paintFace(icon);
             case CHAT -> paintBubble(icon);
+            case SOUND, MUTED -> paintSpeaker(icon, kind == Kind.MUTED);
             case EXIT -> paintDoor(icon);
         }
         icon.dispose();
@@ -88,6 +98,26 @@ final class IconButton extends JButton {
         bubble.lineTo(3, 21.5);
         bubble.closePath();
         g.draw(bubble);
+    }
+
+    private static void paintSpeaker(Graphics2D g, boolean muted) {
+        Path2D speaker = new Path2D.Double();
+        speaker.moveTo(3, 9);
+        speaker.lineTo(7, 9);
+        speaker.lineTo(12.5, 4);
+        speaker.lineTo(12.5, 20);
+        speaker.lineTo(7, 15);
+        speaker.lineTo(3, 15);
+        speaker.closePath();
+        g.draw(speaker);
+        if (muted) {
+            g.setColor(Theme.RED);
+            g.draw(new Line2D.Double(16, 9, 22, 15));
+            g.draw(new Line2D.Double(22, 9, 16, 15));
+        } else {
+            g.draw(new Arc2D.Double(10.5, 8, 8, 8, -55, 110, Arc2D.OPEN));
+            g.draw(new Arc2D.Double(9, 4.5, 14, 15, -55, 110, Arc2D.OPEN));
+        }
     }
 
     private static void paintDoor(Graphics2D g) {

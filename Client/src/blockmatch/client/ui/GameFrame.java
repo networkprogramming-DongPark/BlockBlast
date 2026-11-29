@@ -1,6 +1,5 @@
 package blockmatch.client.ui;
 
-import blockmatch.common.GameRules;
 import blockmatch.common.GameState;
 import blockmatch.common.PlaceResult;
 import blockmatch.common.PlayerState;
@@ -56,8 +55,10 @@ public final class GameFrame extends JFrame {
     private final PlayerColumn opponentColumn;
     private final IconButton emoticonButton = new IconButton(IconButton.Kind.EMOTICON, "이모티콘과 빠른 문구");
     private final IconButton chatButton = new IconButton(IconButton.Kind.CHAT, "채팅 열기/닫기");
+    private final IconButton soundButton = new IconButton(IconButton.Kind.SOUND, "소리 끄기");
     private final IconButton exitButton = new IconButton(IconButton.Kind.EXIT, "메인 화면으로 나가기");
-    private final MatchStatusPanel status = new MatchStatusPanel(emoticonButton, chatButton, exitButton);
+    private final MatchStatusPanel status = new MatchStatusPanel(emoticonButton, chatButton, soundButton,
+            exitButton);
     private PlaceSender placeSender = (handIndex, row, col) -> false;
     /** 다시 하기 요청을 서버로 보낸다. 보냈으면 true. */
     private BooleanSupplier rematchSender = () -> false;
@@ -67,8 +68,6 @@ public final class GameFrame extends JFrame {
     private boolean playing;
     /** GAMEOVER를 받은 뒤에는 블록을 놓지 않는다. */
     private boolean gameOver;
-    /** 바로 전 상태의 내 점수. START 뒤 첫 상태를 받기 전에는 -1이며, 이때는 점수 변화를 보여 주지 않는다. */
-    private int previousScore = -1;
     /** 채팅창이 닫힌 동안 도착한 상대 채팅 수. 다시 열면 0으로 돌아간다. */
     private int unreadCount;
     /** 창의 닫기 버튼을 눌렀을 때 할 일. ClientApp이 메인 화면으로 돌아가도록 연결한다. */
@@ -101,9 +100,14 @@ public final class GameFrame extends JFrame {
 
         chatButton.addActionListener(event -> toggleChat());
         exitButton.addActionListener(event -> confirmExit());
+        soundButton.addActionListener(event -> {
+            SoundManager.setMuted(!SoundManager.isMuted());
+            showSoundState();
+        });
+        showSoundState();
         JPopupMenu emoticonMenu = createEmoticonMenu();
         emoticonButton.addActionListener(event -> {
-            // 버튼 세 개의 가운데(채팅 버튼)에 맞춰 버튼 위쪽에 연다.
+            // 채팅 버튼의 가운데에 맞춰 버튼 위쪽에 연다.
             Dimension size = emoticonMenu.getPreferredSize();
             int center = chatButton.getX() - emoticonButton.getX() + chatButton.getWidth() / 2;
             emoticonMenu.show(emoticonButton, center - size.width / 2, -size.height - 8);
@@ -123,6 +127,20 @@ public final class GameFrame extends JFrame {
         setMinimumSize(getSize());
         SoundManager.preload();
         BoardEffects.warmUp();
+        ClearBanner.warmUp();
+    }
+
+    /** 음소거는 게임 창을 새로 열어도 유지되므로, 버튼 모양을 지금 상태에 맞춘다. */
+    private void showSoundState() {
+        boolean muted = SoundManager.isMuted();
+        soundButton.setKind(muted ? IconButton.Kind.MUTED : IconButton.Kind.SOUND, muted ? "소리 켜기" : "소리 끄기");
+    }
+
+    /** 메인 화면으로 돌아가면 창이 닫히므로 배경음악도 멈춘다. */
+    @Override
+    public void dispose() {
+        SoundManager.stopMusic();
+        super.dispose();
     }
 
     /**
@@ -136,13 +154,18 @@ public final class GameFrame extends JFrame {
         boolean mine = player == MY_PLAYER;
         float gain = mine ? 0f : EffectConfig.OPPONENT_SOUND_GAIN;
         SoundManager.play(SoundManager.Sound.PLACE, gain, 0);
+        if (mine) {
+            status.showGain(result.gained(), result.lineCount(), combo);
+        }
         if (result.lineCount() == 0) {
             return;
         }
-        (mine ? myBoard : opponentBoard).playClear(result, combo);
+        // 내 점수와 콤보는 가운데 연출이 보여 주므로, 보드 위 글자는 상대 보드에만 띄운다.
+        (mine ? myBoard : opponentBoard).playClear(result, combo, !mine);
         SoundManager.play(SoundManager.Sound.BURST, gain, EffectConfig.FLASH_MILLIS);
         if (result.lineCount() >= 2) {
-            SoundManager.play(SoundManager.Sound.MULTI, gain, EffectConfig.FLASH_MILLIS + 60);
+            SoundManager.Sound more = result.lineCount() >= 3 ? SoundManager.Sound.MULTI3 : SoundManager.Sound.MULTI;
+            SoundManager.play(more, gain, EffectConfig.FLASH_MILLIS + 60);
         }
     }
 
@@ -217,9 +240,9 @@ public final class GameFrame extends JFrame {
         }
         playing = true;
         gameOver = false;
-        previousScore = -1;
         opponentColumn.setStatus("● 플레이 중", Theme.GREEN);
         status.startCountdown(seconds);
+        SoundManager.startMusic(seconds);
     }
 
     /**
@@ -233,6 +256,8 @@ public final class GameFrame extends JFrame {
     public void showGameOver(Boolean win, String detail, boolean timeUp) {
         playing = false;
         gameOver = true;
+        // 승리·패배 효과음이 잘 들리도록 배경음악을 멈춘다.
+        SoundManager.stopMusic();
         opponentColumn.setStatus("게임 종료", Theme.MUTED);
         // 큰 결과 글자는 결과 화면(ResultOverlay)이 보여 주므로, 가운데 영역은 시계만 멈추고 글자는 비워 둔다.
         status.showResult(" ", win, timeUp);
@@ -280,13 +305,7 @@ public final class GameFrame extends JFrame {
 
     /** GameState가 바뀐 뒤 두 플레이어의 점수, 보드, 트레이를 다시 그린다. EDT에서 호출해야 한다. */
     public void refresh() {
-        int score = me.getScore();
-        if (previousScore >= 0 && score > previousScore) {
-            int gained = score - previousScore;
-            status.showGain(gained, GameRules.clearedLines(gained));
-        }
-        previousScore = score;
-        myInfo.setScore(score);
+        myInfo.setScore(me.getScore());
         opponentInfo.setScore(opponent.getScore());
         myBoard.repaint();
         opponentBoard.repaint();

@@ -45,12 +45,12 @@ final class BoardEffects {
         clear.paintFlash(g, EffectConfig.FLASH_MILLIS / 2, 0, 0, pitch, 3);
         clear.paintBeams(g, EffectConfig.FLASH_MILLIS, 0, 0, pitch);
         pieces.paint(g, EffectConfig.PARTICLE_MIN_LIFE / 2, 0, 0, pitch);
-        new FloatingText(0, 4, 4, 100, 2, 2).paint(g, EffectConfig.TEXT_MILLIS / 2, 0, 0, pitch);
+        new FloatingText(0, 4, 4, 100, 2).paint(g, EffectConfig.TEXT_MILLIS / 2, 0, 0, pitch);
         g.dispose();
     }
 
-    /** 지운 줄이 있는 배치의 효과를 시작한다. */
-    void play(PlaceResult result, int combo) {
+    /** 지운 줄이 있는 배치의 효과를 시작한다. showText가 true면 보드 위에 점수와 콤보 글자도 띄운다. */
+    void play(PlaceResult result, int combo, boolean showText) {
         int lines = result.lineCount();
         if (lines == 0) {
             return;
@@ -74,10 +74,10 @@ final class BoardEffects {
                 }
             }
         }
-        if (cells > 0) {
+        if (showText && cells > 0) {
             texts.forEach(text -> text.hurry(now));
             texts.add(new FloatingText(now + EffectConfig.FLASH_MILLIS, sumX / cells, sumY / cells,
-                    result.gained(), lines, combo));
+                    result.gained(), combo));
         }
         timer.start();
         repaint.run();

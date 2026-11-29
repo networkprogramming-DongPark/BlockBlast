@@ -60,7 +60,6 @@ final class EffectConfig {
     /** 새 글자가 뜨면 이전 글자는 이 시간 안에 사라진다. */
     static final int TEXT_HURRY_MILLIS = 150;
     static final Color TEXT_POINTS = new Color(0xFFE48A);
-    static final Color TEXT_MULTI = new Color(0xBDE7FF);
     static final Color TEXT_COMBO = new Color(0xFFB9A0);
     static final Color TEXT_OUTLINE = new Color(0x171B3A);
 

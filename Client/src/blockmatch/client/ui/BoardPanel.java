@@ -62,8 +62,8 @@ final class BoardPanel extends JComponent {
     }
 
     /** 줄 삭제 효과를 시작한다. 지운 줄이 없으면 아무것도 하지 않는다. */
-    void playClear(PlaceResult result, int combo) {
-        effects.play(result, combo);
+    void playClear(PlaceResult result, int combo, boolean showText) {
+        effects.play(result, combo, showText);
     }
 
     /** 창이 닫히면 효과와 타이머가 남지 않게 정리한다. */
