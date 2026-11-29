@@ -127,6 +127,7 @@ public final class GameFrame extends JFrame {
         setMinimumSize(getSize());
         SoundManager.preload();
         BoardEffects.warmUp();
+        ClearBanner.warmUp();
     }
 
     /** 음소거는 게임 창을 새로 열어도 유지되므로, 버튼 모양을 지금 상태에 맞춘다. */
@@ -154,12 +155,13 @@ public final class GameFrame extends JFrame {
         float gain = mine ? 0f : EffectConfig.OPPONENT_SOUND_GAIN;
         SoundManager.play(SoundManager.Sound.PLACE, gain, 0);
         if (mine) {
-            status.showGain(result.gained(), result.lineCount());
+            status.showGain(result.gained(), result.lineCount(), combo);
         }
         if (result.lineCount() == 0) {
             return;
         }
-        (mine ? myBoard : opponentBoard).playClear(result, combo);
+        // 내 점수와 콤보는 가운데 연출이 보여 주므로, 보드 위 글자는 상대 보드에만 띄운다.
+        (mine ? myBoard : opponentBoard).playClear(result, combo, !mine);
         SoundManager.play(SoundManager.Sound.BURST, gain, EffectConfig.FLASH_MILLIS);
         if (result.lineCount() >= 2) {
             SoundManager.Sound more = result.lineCount() >= 3 ? SoundManager.Sound.MULTI3 : SoundManager.Sound.MULTI;

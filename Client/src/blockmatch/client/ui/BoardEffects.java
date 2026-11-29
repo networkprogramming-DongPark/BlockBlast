@@ -49,8 +49,8 @@ final class BoardEffects {
         g.dispose();
     }
 
-    /** 지운 줄이 있는 배치의 효과를 시작한다. */
-    void play(PlaceResult result, int combo) {
+    /** 지운 줄이 있는 배치의 효과를 시작한다. showText가 true면 보드 위에 점수와 콤보 글자도 띄운다. */
+    void play(PlaceResult result, int combo, boolean showText) {
         int lines = result.lineCount();
         if (lines == 0) {
             return;
@@ -74,7 +74,7 @@ final class BoardEffects {
                 }
             }
         }
-        if (cells > 0) {
+        if (showText && cells > 0) {
             texts.forEach(text -> text.hurry(now));
             texts.add(new FloatingText(now + EffectConfig.FLASH_MILLIS, sumX / cells, sumY / cells,
                     result.gained(), combo));
