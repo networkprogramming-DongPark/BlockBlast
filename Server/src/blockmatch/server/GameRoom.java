@@ -4,6 +4,7 @@ import blockmatch.common.GameConfig;
 import blockmatch.common.GameRules;
 import blockmatch.common.GameState;
 import blockmatch.common.PlaceResult;
+import blockmatch.common.PlayerState;
 import blockmatch.common.Protocol;
 
 import java.util.Random;
@@ -21,7 +22,7 @@ import java.util.Random;
 final class GameRoom {
     private final GameState state;
     private final GameRules rules = new GameRules(new Random());
-    /** 플레이어별로 연속해서 줄을 지운 배치 횟수. 화면 표시용이며 점수에는 영향이 없다. */
+    /** 플레이어별로 연속해서 줄을 지운 배치 횟수. 2번 이상 이어지면 보너스 점수를 준다. */
     private final int[] combos = new int[GameConfig.PLAYER_COUNT];
     /** 제한 시간이 끝나는 시각(System.currentTimeMillis 기준). */
     private final long endMillis;
@@ -51,11 +52,24 @@ final class GameRoom {
             return null;
         }
         combos[slot] = result.lineCount() > 0 ? combos[slot] + 1 : 0;
+        // finish()가 점수를 GAMEOVER에 담으므로 보너스는 종료 판정보다 먼저 더한다.
+        result = addComboBonus(slot, result);
         // 블록 3개를 다 쓰면 놓을 수 있는 블록으로 다시 채워지므로, 여기서 막히는 경우는 블록이 남아 있을 때뿐이다.
         if (!GameRules.hasAnyMove(state.getPlayer(slot))) {
             finish(otherSlot(slot), Protocol.END_NO_MOVES);
         }
         return Protocol.encodePlaced(slot, combos[slot], result);
+    }
+
+    /** 콤보 보너스를 플레이어 점수에 더하고, 획득 점수에 보너스를 포함한 결과를 돌려준다. */
+    private PlaceResult addComboBonus(int slot, PlaceResult result) {
+        int bonus = GameRules.comboBonus(combos[slot]);
+        if (bonus == 0) {
+            return result;
+        }
+        PlayerState player = state.getPlayer(slot);
+        player.setScore(player.getScore() + bonus);
+        return new PlaceResult(result.gained() + bonus, result.fullRows(), result.fullCols(), result.cleared());
     }
 
     /**

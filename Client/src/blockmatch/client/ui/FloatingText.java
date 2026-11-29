@@ -17,11 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 지운 자리 근처에서 위로 떠오르며 사라지는 점수 글자. 위에서부터 동시 삭제 이름(DOUBLE 등), 획득 점수, 콤보를 쓴다.
- * 동시 삭제는 한 번에 지운 줄 수이고, 콤보는 연속으로 줄을 지운 배치 횟수라 서로 따로 표시한다.
+ * 지운 자리 근처에서 위로 떠오르며 사라지는 점수 글자. 위에서부터 획득 점수, 콤보를 쓴다.
+ * 콤보는 연속으로 줄을 지운 배치 횟수이며 2번부터 표시한다.
  */
 final class FloatingText {
-    private static final String[] MULTI_NAMES = {"DOUBLE!", "TRIPLE!", "QUADRA!", "AMAZING!"};
     private static final int POP_MILLIS = 160;
 
     private final long start;
@@ -42,15 +41,11 @@ final class FloatingText {
     private record Line(String text, double size, Color color) {
     }
 
-    FloatingText(long start, double x, double y, int gained, int clearedLines, int combo) {
+    FloatingText(long start, double x, double y, int gained, int combo) {
         this.start = start;
         this.x = x;
         this.y = y;
         end = start + EffectConfig.TEXT_MILLIS;
-        if (clearedLines >= 2) {
-            String name = MULTI_NAMES[Math.min(clearedLines - 2, MULTI_NAMES.length - 1)];
-            lines.add(new Line(name, 0.72, EffectConfig.TEXT_MULTI));
-        }
         lines.add(new Line(String.format("+%,d", gained), 0.66, EffectConfig.TEXT_POINTS));
         if (combo >= 2) {
             lines.add(new Line("COMBO ×" + combo, 0.50, EffectConfig.TEXT_COMBO));

@@ -67,7 +67,7 @@ final class MatchStatusPanel extends JPanel {
         middle.add(hint);
         middle.add(Box.createVerticalGlue());
 
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         bottom.setOpaque(false);
         for (JComponent button : buttons) {
             bottom.add(button);

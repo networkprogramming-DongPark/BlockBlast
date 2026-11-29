@@ -7,12 +7,14 @@ import java.util.Random;
 /**
  * 블록 배치, 줄 제거, 점수 계산 규칙. 클라이언트와 서버가 같은 규칙을 쓰도록 Common에 둔다.
  *
- * 점수: 놓은 칸 수 × 10 + 지운 줄 수 × 100 × 지운 줄 수.
+ * 점수: 놓은 칸 수 × 10 + 지운 줄 수 × 100 × 지운 줄 수 + 콤보 보너스.
  * 한 번에 여러 줄을 지울수록 더 많은 점수를 준다. (1줄 100점, 2줄 400점, 3줄 900점)
+ * 연속으로 줄을 지우면 콤보 보너스를 더 준다. (2콤보 50점, 3콤보 100점, 4콤보 150점)
  */
 public final class GameRules {
     public static final int POINTS_PER_CELL = 10;
     public static final int POINTS_PER_LINE = 100;
+    public static final int POINTS_PER_COMBO = 50;
 
     private static final BlockShape[] SHAPES = BlockShape.values();
 
@@ -121,12 +123,9 @@ public final class GameRules {
         return false;
     }
 
-    /**
-     * 한 번의 배치로 얻은 점수에서 지운 줄 수를 구한다. 블록은 9칸 이하라 배치 점수가 한 줄 점수(100점)보다 작으므로
-     * 점수만 보고도 줄 수가 하나로 정해진다.
-     */
-    public static int clearedLines(int gained) {
-        return (int) Math.sqrt(gained / POINTS_PER_LINE);
+    /** 연속으로 줄을 지운 배치 횟수에 따른 추가 점수. 첫 번째 삭제(1콤보)에는 없다. */
+    public static int comboBonus(int combo) {
+        return Math.max(0, combo - 1) * POINTS_PER_COMBO;
     }
 
     public static int score(int placedCells, int clearedLines) {
