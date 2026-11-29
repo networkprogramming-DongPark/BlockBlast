@@ -162,7 +162,8 @@ public final class GameFrame extends JFrame {
         (mine ? myBoard : opponentBoard).playClear(result, combo);
         SoundManager.play(SoundManager.Sound.BURST, gain, EffectConfig.FLASH_MILLIS);
         if (result.lineCount() >= 2) {
-            SoundManager.play(SoundManager.Sound.MULTI, gain, EffectConfig.FLASH_MILLIS + 60);
+            SoundManager.Sound more = result.lineCount() >= 3 ? SoundManager.Sound.MULTI3 : SoundManager.Sound.MULTI;
+            SoundManager.play(more, gain, EffectConfig.FLASH_MILLIS + 60);
         }
     }
 

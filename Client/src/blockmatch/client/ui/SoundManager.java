@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  * 음소거는 효과음과 배경음악 모두에 적용되며, 프로그램이 켜져 있는 동안 유지된다.
  */
 final class SoundManager {
-    enum Sound { PLACE, BURST, MULTI, VICTORY, DEFEAT }
+    enum Sound { PLACE, BURST, MULTI, MULTI3, VICTORY, DEFEAT }
 
     private static final float SAMPLE_RATE = 44_100f;
     /** 같은 소리를 겹쳐 낼 수 있는 수. */
@@ -194,6 +194,21 @@ final class SoundManager {
 
     /** -1~1 범위의 파형. 소리 장치 없이도 만들 수 있다. */
     static double[] synthesize(Sound sound) {
+        // 놓기와 줄 삭제 효과음은 EffectSounds에서 고른 것을 쓴다. CLASSIC이면 아래의 처음 소리를 쓴다.
+        EffectSounds.Style place = EffectSounds.PLACE_STYLE;
+        EffectSounds.Style clear = EffectSounds.CLEAR_STYLE;
+        if (sound == Sound.PLACE && place != EffectSounds.Style.CLASSIC) {
+            return quieter(EffectSounds.place(place));
+        }
+        if (sound == Sound.BURST && clear != EffectSounds.Style.CLASSIC) {
+            return quieter(EffectSounds.burst(clear));
+        }
+        if (sound == Sound.MULTI && clear != EffectSounds.Style.CLASSIC) {
+            return quieter(EffectSounds.multi(clear, 2));
+        }
+        if (sound == Sound.MULTI3 && clear != EffectSounds.Style.CLASSIC) {
+            return quieter(EffectSounds.multi(clear, 3));
+        }
         Random random = new Random(7);
         return switch (sound) {
             // 나무 블록을 내려놓는 짧은 "톡".
@@ -224,6 +239,8 @@ final class SoundManager {
                 }
                 yield wave;
             }
+            // 세 줄 이상의 전용 소리가 없는 효과음은 두 줄과 같은 소리를 쓴다.
+            case MULTI3 -> synthesize(Sound.MULTI);
             // 이겼을 때: 빠르게 올라가는 네 음 뒤에 밝은 화음이 길게 울리고, 높은 반짝임이 흩어진다.
             case VICTORY -> {
                 double[] wave = silence(1.6);
@@ -254,6 +271,13 @@ final class SoundManager {
                 yield wave;
             }
         };
+    }
+
+    private static double[] quieter(double[] wave) {
+        for (int i = 0; i < wave.length; i++) {
+            wave[i] *= EffectSounds.VOLUME;
+        }
+        return wave;
     }
 
     private static double[] silence(double seconds) {

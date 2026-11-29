@@ -192,6 +192,7 @@ Wireshark 과제를 위해 12주차 소켓 통신 중 접속 과정을 먼저 �
 | Client | `ui.SoundManager` 확장 | 배경음악 반복 재생과 멈춤, 전체 음소거 |
 | Client | `ui.IconButton` 확장 | 소리 켜짐·꺼짐 스피커 버튼 |
 
+- 블록 놓기와 줄 삭제 효과음 후보는 `ui.EffectSounds`에 있고, 지금은 `CHIP_BLAST`를 쓴다. 지운 줄이 2줄, 3줄 이상이면 한 줄 소리에 추가 소리를 겹쳐 낸다.
 - 배경음악은 `START`를 받으면 시작하고, `GAMEOVER`를 받거나 게임 창이 닫히면 멈춘다. 남은 시간이 30초가 되면 `SoundManager`가 예약해 둔 작업이 `HURRY` 곡으로 바꾼다.
 
 ## 5. 스레드 구조
