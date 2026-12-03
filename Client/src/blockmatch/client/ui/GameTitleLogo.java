@@ -39,10 +39,11 @@ final class GameTitleLogo extends JComponent {
     private final LogoSprites.Sprite spark = LogoSprites.spark();
 
     /**
-     * 실행 옵션 -Dblockblast.logoLoop=초 를 주면 그 간격마다 등장 효과를 다시 보여 준다(애니메이션 확인용).
-     * 주지 않으면 0이라 반복하지 않는다. 옵션과 상관없이 로고를 클릭하면 등장 효과가 다시 나온다.
+     * 메인 화면이 떠 있는 동안 등장 효과를 다시 보여 주는 간격(초). 자주 반복되면 눈이 피로하므로 길게 잡았다.
+     * 실행 옵션 -Dblockblast.logoLoop=초 로 바꿀 수 있고, 0을 주면 반복하지 않는다.
+     * 옵션과 상관없이 로고를 클릭하면 등장 효과가 바로 다시 나온다.
      */
-    private static final int REPLAY_SECONDS = Integer.getInteger("blockblast.logoLoop", 0);
+    private static final int REPLAY_SECONDS = Integer.getInteger("blockblast.logoLoop", 45);
 
     private final Timer timer = new Timer(FRAME_MILLIS, event -> tick());
     private long startNanos = System.nanoTime();
