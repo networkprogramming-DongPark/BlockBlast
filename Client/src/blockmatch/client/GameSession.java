@@ -27,15 +27,18 @@ final class GameSession implements ServerConnection.GameListener {
     private final GameFrame frame;
     /** 메인 화면으로 돌아간다. 값은 메인 화면에 보여 줄 안내 문구다. */
     private final Consumer<String> backToMain;
+    /** 게임이 끝나면 내 점수로 최고 기록을 갱신한다. */
+    private final BestRecords records;
     /** 서버가 정한 내 플레이어 번호. WELCOME을 받기 전에는 -1. EDT에서만 읽고 쓴다. */
     private int myNumber = -1;
     /** 상대가 지금 접속해 있는지. 게임 중에 상대가 나간 채 끝나면 처음부터 다시 하기를 막는 데 쓴다. EDT에서만 읽고 쓴다. */
     private boolean opponentPresent = true;
 
-    GameSession(GameState view, GameFrame frame, Consumer<String> backToMain) {
+    GameSession(GameState view, GameFrame frame, Consumer<String> backToMain, BestRecords records) {
         this.view = view;
         this.frame = frame;
         this.backToMain = backToMain;
+        this.records = records;
     }
 
     @Override
@@ -109,6 +112,10 @@ final class GameSession implements ServerConnection.GameListener {
             return;
         }
         String scores = " (내 점수 " + myScore + "점, 상대 점수 " + opponentScore + "점)";
+        // 이기든 지든 내 점수가 지금까지의 최고 점수보다 높으면 최고 기록이 된다.
+        if (records.record(view.getPlayer(ME).getName(), myScore)) {
+            scores += " 최고 기록 경신!";
+        }
         if (winner == Protocol.DRAW) {
             finish("무승부", null, "시간이 끝났습니다. 점수가 같아 무승부입니다.", scores, true);
             return;
