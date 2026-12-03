@@ -71,7 +71,7 @@ public final class MainFrame extends JFrame {
 
         GameTitleLogo logo = new GameTitleLogo();
         JLabel nicknameLabel = new JLabel("닉네임");
-        nicknameLabel.setFont(Theme.font(Font.BOLD, 14f));
+        nicknameLabel.setFont(Theme.roundFont(16f));
         nicknameLabel.setForeground(Theme.CREAM);
 
         nickname.setText(initialNickname == null ? "" : initialNickname);
@@ -181,21 +181,22 @@ public final class MainFrame extends JFrame {
     }
 
     /**
-     * 남색 보드 카드. 부드러운 그림자 위에 둥근 남색 판을 그리고, 맨 윗줄에 로고 블록 색의 블록을 흐리게 깐다.
+     * 남색 보드 카드. 단색 남색 판 아래에 같은 모양의 그림자를 조금 내려 깔아 또렷하게 뜬 느낌만 주고,
+     * 맨 윗줄에는 로고 블록 색의 납작한 블록을 한 줄 깐다. 광택, 그라데이션, 번지는 그림자는 쓰지 않는다.
      * 위쪽 여백은 로고가 걸쳐 내려오는 만큼 비워 둔다(LOGO_OVERLAP).
      */
     private static final class BoardCard extends JPanel {
-        private static final int ARC = 34;
+        private static final int ARC = 22;
         private static final int SIDE = 28;
         private static final int CELL = 22;
         private static final int PITCH = 26;
         /** 로고가 카드 위쪽에 걸쳐 내려오는 높이. */
         static final int LOGO_OVERLAP = 52;
-        /** 윗줄 블록 색: 로고의 블록 색(파랑, 노랑, 보라, 분홍, 초록, 주황)을 판 색과 섞어 흐리게 한다. */
+        /** 윗줄 블록 색: 로고의 블록 색(파랑, 노랑, 보라, 분홍, 초록, 주황)을 판 색과 섞어 차분하게 한다. */
         private static final Color[] TOP_ROW = {new Color(0x86A6F7), new Color(0xF8CF4A), new Color(0xC08FF2),
                 new Color(0xF48A9B), new Color(0x7ED39C), new Color(0xFFB45C)};
-        private static final Color TOP = new Color(0x2C3166);
-        private static final Color BOTTOM = new Color(0x22264F);
+        private static final Color FILL = new Color(0x262A55);
+        private static final Color SHADOW = new Color(0x1E2148, true);
 
         BoardCard() {
             super(new GridBagLayout());
@@ -208,33 +209,28 @@ public final class MainFrame extends JFrame {
             Graphics2D g = Theme.smooth(graphics);
             int w = getWidth();
             int h = getHeight() - 6;
-            // 부드러운 그림자: 조금씩 커지는 반투명 판을 여러 번 겹친다.
-            for (int i = 6; i >= 1; i--) {
-                g.setColor(new Color(0x24, 0x28, 0x5A, 10));
-                g.fill(new RoundRectangle2D.Double(-i + 2, -i + 8, w + i * 2 - 4, h + i * 2 - 4, ARC + i * 2, ARC + i * 2));
-            }
+            // 같은 모양을 6px 아래에 깐 또렷한 그림자
+            g.setColor(new Color(SHADOW.getRed(), SHADOW.getGreen(), SHADOW.getBlue(), 40));
+            g.fill(new RoundRectangle2D.Double(0, 6, w, h, ARC, ARC));
             RoundRectangle2D body = new RoundRectangle2D.Double(0, 0, w, h, ARC, ARC);
-            g.setPaint(new GradientPaint(0, 0, TOP, 0, h, BOTTOM));
+            g.setColor(FILL);
             g.fill(body);
 
             // 맨 윗줄 블록. 가운데는 로고에 가려 보이지 않는다.
-            g.clip(body);
             int cols = (w - 24 + PITCH - CELL) / PITCH;
             int x0 = (w - (cols * PITCH - (PITCH - CELL))) / 2;
             for (int col = 0; col < cols; col++) {
-                Color color = Theme.mix(TOP_ROW[col % TOP_ROW.length], TOP, 0.55);
-                Theme.paintCandyCell(g, x0 + col * PITCH, 14, CELL, color);
+                g.setColor(Theme.mix(TOP_ROW[col % TOP_ROW.length], FILL, 0.35));
+                g.fill(new RoundRectangle2D.Double(x0 + col * PITCH, 14, CELL, CELL, 6, 6));
             }
-            g.setClip(null);
-            g.setStroke(new java.awt.BasicStroke(1.5f));
-            g.setColor(new Color(255, 255, 255, 30));
-            g.draw(new RoundRectangle2D.Double(0.75, 0.75, w - 1.5, h - 1.5, ARC, ARC));
             g.dispose();
         }
     }
 
     /**
-     * 연보라색 바탕. 가장자리에 흐린 블록을 흩어 놓고, 로고와 보드 카드를 가운데에 겹쳐 놓는다.
+     * 연보라색 바탕. 양쪽 가장자리에 흐린 블록이 천천히 흐르고(왼쪽은 위로, 오른쪽은 아래로), 로고와 보드 카드를 가운데에 겹쳐 놓는다.
+     * 블록 위치는 화면이 보이기 시작한 뒤 지난 시간으로 계산하고, 화면 위아래 끝에서는 흐려지며 반대쪽 끝에서 다시 나타난다.
+     * 화면이 보이는 동안만 타이머가 돌고, 다시 그릴 때는 블록이 있는 양쪽 띠만 다시 그린다.
      * 로고를 먼저 추가해 카드보다 위에 그려지게 한다(Swing은 먼저 추가한 컴포넌트를 위에 그린다).
      */
     private static final class Backdrop extends JPanel {
@@ -242,9 +238,22 @@ public final class MainFrame extends JFrame {
         private static final int MARGIN = 36;
         private static final Color SKY_TOP = new Color(0xF6F5FD);
         private static final Color SKY_BOTTOM = new Color(0xEAE9F8);
+        /** 블록이 흐르는 속도(px/초). 눈이 피로하지 않도록 느리게 한다. */
+        private static final double SPEED = 16;
+        /** 화면 위아래 끝에서 블록이 흐려지는 거리(px). */
+        private static final int FADE = 90;
+        /** 블록이 그려지는 양쪽 띠의 폭(px). 이 띠만 다시 그린다. */
+        private static final int LANE = 220;
+        /** 한쪽에 흐르는 블록들과 각 블록의 왼쪽 여백(가장자리에서의 거리). */
+        private static final BlockShape[] LEFT = {BlockShape.L, BlockShape.T, BlockShape.SQUARE2, BlockShape.LINE3_V};
+        private static final int[] LEFT_X = {70, 60, 96, 118};
+        private static final BlockShape[] RIGHT = {BlockShape.S, BlockShape.SQUARE2, BlockShape.J, BlockShape.LINE3_H};
+        private static final int[] RIGHT_X = {70, 110, 92, 62};
 
         private final JComponent logo;
         private final JComponent card;
+        private final javax.swing.Timer timer = new javax.swing.Timer(33, event -> repaintLanes());
+        private final long startNanos = System.nanoTime();
 
         Backdrop(JComponent logo, JComponent card) {
             super(null);
@@ -252,6 +261,26 @@ public final class MainFrame extends JFrame {
             this.card = card;
             add(logo);
             add(card);
+            // 화면이 실제로 보일 때만 블록을 움직인다.
+            addHierarchyListener(event -> {
+                if (isShowing()) {
+                    timer.start();
+                } else {
+                    timer.stop();
+                }
+            });
+        }
+
+        @Override
+        public void removeNotify() {
+            timer.stop();
+            super.removeNotify();
+        }
+
+        /** 블록이 있는 왼쪽과 오른쪽 띠만 다시 그린다. 가운데의 로고와 카드는 다시 그리지 않는다. */
+        private void repaintLanes() {
+            repaint(0, 0, LANE, getHeight());
+            repaint(getWidth() - LANE, 0, LANE, getHeight());
         }
 
         @Override
@@ -277,18 +306,53 @@ public final class MainFrame extends JFrame {
             Graphics2D g = Theme.smooth(graphics);
             g.setPaint(new GradientPaint(0, 0, SKY_TOP, 0, getHeight(), SKY_BOTTOM));
             g.fillRect(0, 0, getWidth(), getHeight());
-            int right = getWidth();
-            int bottom = getHeight();
-            paintShape(g, BlockShape.L, 70, 110);
-            paintShape(g, BlockShape.T, 80, bottom - 210);
-            paintShape(g, BlockShape.S, right - 70 - CELL * 3, 140);
-            paintShape(g, BlockShape.SQUARE2, right - 110 - CELL * 2, bottom - 230);
+            double seconds = (System.nanoTime() - startNanos) / 1e9;
+            paintLane(g, LEFT, LEFT_X, false, -SPEED * seconds);
+            paintLane(g, RIGHT, RIGHT_X, true, SPEED * seconds);
             g.dispose();
         }
 
+        /**
+         * 한쪽 띠의 블록들을 그린다. 블록들은 화면 높이보다 조금 긴 고리 위에 같은 간격으로 놓여 있고,
+         * shift만큼 함께 움직인다. 고리 끝을 넘으면 반대쪽 끝에서 다시 나온다.
+         *
+         * @param fromRight true면 x를 오른쪽 가장자리에서 잰다.
+         * @param shift 움직인 거리. 음수면 위로, 양수면 아래로 움직인다.
+         */
+        private void paintLane(Graphics2D g, BlockShape[] shapes, int[] xs, boolean fromRight, double shift) {
+            double loop = getHeight() + CELL * 4.0;
+            double step = loop / shapes.length;
+            for (int i = 0; i < shapes.length; i++) {
+                BlockShape shape = shapes[i];
+                double y = floorMod(step * i + shift, loop) - CELL * 3.0;
+                int width = shape.getWidth() * CELL;
+                int x = fromRight ? getWidth() - xs[i] - width : xs[i];
+                // 옆으로 살짝 흔들려 떠다니는 느낌을 준다.
+                x += (int) Math.round(Math.sin(y / 70.0 + i) * 6);
+                paintShape(g, shape, x, y, edgeAlpha(y, shape.getHeight() * CELL));
+            }
+        }
+
+        /** 블록이 화면 위아래 끝에 가까울수록 흐리게 한다. */
+        private float edgeAlpha(double y, int height) {
+            double top = (y + height) / FADE;
+            double bottom = (getHeight() - y) / FADE;
+            return (float) Math.max(0, Math.min(1, Math.min(top, bottom)));
+        }
+
+        private static double floorMod(double value, double modulus) {
+            double r = value % modulus;
+            return r < 0 ? r + modulus : r;
+        }
+
         /** 바탕에 섞여 보이도록 블록 색을 바탕색과 섞어 흐리게 그린다. */
-        private static void paintShape(Graphics2D g, BlockShape shape, int x, int y) {
+        private static void paintShape(Graphics2D g, BlockShape shape, double x, double y, float alpha) {
+            if (alpha <= 0) {
+                return;
+            }
             Color color = Theme.mix(Theme.blockColor(shape.getColorId()), SKY_TOP, 0.5);
+            java.awt.Composite before = g.getComposite();
+            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha));
             for (int r = 0; r < shape.getHeight(); r++) {
                 for (int c = 0; c < shape.getWidth(); c++) {
                     if (shape.isFilled(r, c)) {
@@ -296,6 +360,7 @@ public final class MainFrame extends JFrame {
                     }
                 }
             }
+            g.setComposite(before);
         }
     }
 }

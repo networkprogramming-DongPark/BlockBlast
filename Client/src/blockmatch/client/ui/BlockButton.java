@@ -25,16 +25,16 @@ final class BlockButton extends JButton {
     /** 버튼 아래로 보이는 블록의 두께(px). */
     private static final int DEPTH = 6;
     private static final int ARC = 26;
-    /** 글자와 꺾쇠 사이 간격. */
-    private static final int CHEVRON_GAP = 10;
+    /** 재생 표시와 글자 사이 간격. */
+    private static final int ICON_GAP = 10;
 
     private final Color color;
 
     BlockButton(String text, Color color, int width, int height) {
         super(text);
         this.color = color;
-        setFont(Theme.font(Font.BOLD, 18f));
-        setForeground(new Color(0x2A2346));
+        setFont(Theme.chunkyFont(22f));
+        setForeground(Theme.CREAM);
         setContentAreaFilled(false);
         setFocusPainted(false);
         setBorderPainted(false);
@@ -103,24 +103,43 @@ final class BlockButton extends JButton {
         g.dispose();
     }
 
-    /** 가운데에 진한 글자를 쓰고 오른쪽에 작은 꺾쇠(›)를 그린다. */
+    /** 왼쪽에 재생 표시를 두고 글자를 가운데에 그린다. 글자 아래에 진한 그림자를 둬 밝은 바탕에서도 읽히게 한다. */
     private void paintLabel(Graphics2D g, int w, int top, int h) {
         g.setFont(getFont());
         FontMetrics metrics = g.getFontMetrics();
         String text = getText();
-        int chevron = Math.round(getFont().getSize2D() * 0.32f);
-        int x = (w - (metrics.stringWidth(text) + CHEVRON_GAP + chevron)) / 2;
+        int icon = iconSize();
+        int gap = ICON_GAP;
+        int x = (w - labelWidth(g)) / 2;
         int baseline = top + (h - metrics.getHeight()) / 2 + metrics.getAscent();
+        int iconY = top + (h - icon) / 2;
+        Path2D play = new Path2D.Double();
+        play.moveTo(x, iconY);
+        play.lineTo(x + icon * 0.9, iconY + icon / 2.0);
+        play.lineTo(x, iconY + icon);
+        play.closePath();
+        // 로고 글자처럼 크림색 글자에 진한 남보라 테두리를 두르고, 아래에 같은 색 그림자를 둔다.
+        Area label = new Area(g.getFont().createGlyphVector(g.getFontRenderContext(), text)
+                .getOutline(x + icon + gap, baseline));
+        label.add(new Area(play));
+        g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(Theme.LOGO_OUTLINE);
+        g.translate(0, 2);
+        g.draw(label);
+        g.fill(label);
+        g.translate(0, -2);
+        g.draw(label);
         g.setColor(getForeground());
-        g.drawString(text, x, baseline);
-        double cx = x + metrics.stringWidth(text) + CHEVRON_GAP;
-        double cy = top + h / 2.0;
-        Path2D arrow = new Path2D.Double();
-        arrow.moveTo(cx, cy - chevron);
-        arrow.lineTo(cx + chevron * 0.9, cy);
-        arrow.lineTo(cx, cy + chevron);
-        g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(arrow);
+        g.fill(label);
+    }
+
+    /** 재생 표시와 글자를 합친 폭. */
+    private int labelWidth(Graphics2D g) {
+        return iconSize() + ICON_GAP + g.getFontMetrics(getFont()).stringWidth(getText());
+    }
+
+    private int iconSize() {
+        return Math.round(getFont().getSize2D() * 0.72f);
     }
 
     private static Polygon polygon(int... xy) {
