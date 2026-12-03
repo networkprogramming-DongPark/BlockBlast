@@ -8,6 +8,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -17,8 +18,6 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 
 /**
@@ -40,7 +39,7 @@ public final class MainFrame extends JFrame {
         void start(String nickname);
     }
 
-    private final BlockTextField nickname = new BlockTextField(16);
+    private final JTextField nickname = new BlockTextField(16);
     private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
     private final StartListener listener;
 
@@ -52,11 +51,10 @@ public final class MainFrame extends JFrame {
         JLabel title = label("BlockBlast Duo", Font.BOLD, 50f, Theme.TEXT);
         JLabel subtitle = label("1:1 실시간 대전", Font.PLAIN, 16f, Theme.MUTED);
         JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Color.WHITE);
+        JLabel hint = label("1~" + GameConfig.NICKNAME_MAX_LENGTH + "자, '|'는 쓸 수 없습니다", Font.PLAIN, 12f, LIGHT_TEXT);
 
         nickname.setText(initialNickname == null ? "" : initialNickname);
         nickname.setHorizontalAlignment(SwingConstants.CENTER);
-        // 입력 칸이 비어 있고 아직 누르지 않았을 때만 칸 안에 흐리게 보인다.
-        nickname.setPlaceholder("1~" + GameConfig.NICKNAME_MAX_LENGTH + "자, '|'는 쓸 수 없습니다");
         nickname.addActionListener(event -> tryStart()); // Enter로도 시작한다.
 
         BlockButton startButton = new BlockButton("게임 시작", START_COLOR, 280, 54);
@@ -71,7 +69,8 @@ public final class MainFrame extends JFrame {
         c.insets = new Insets(0, 0, 8, 0);
         card.add(nicknameLabel, c);
         card.add(nickname, c);
-        c.insets = new Insets(14, 0, 12, 0);
+        card.add(hint, c);
+        c.insets = new Insets(12, 0, 12, 0);
         card.add(startButton, c);
         c.insets = new Insets(0, 0, 0, 0);
         card.add(status, c);
@@ -85,14 +84,6 @@ public final class MainFrame extends JFrame {
         row.insets = new Insets(0, 0, 0, 0);
         content.add(card, row);
 
-        // 바탕을 누르면 입력 칸에서 초점이 빠져, 비어 있으면 안내 글자가 다시 보인다.
-        content.setFocusable(true);
-        content.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent event) {
-                content.requestFocusInWindow();
-            }
-        });
         setContentPane(content);
         showStatus(" ", false);
         pack();
@@ -102,14 +93,13 @@ public final class MainFrame extends JFrame {
 
     /**
      * 메인 화면을 보여 준다. message가 있으면 안내 줄에 표시한다(지난 게임 결과나 접속 실패 이유).
-     * 입력 칸 안의 안내 글자가 보이도록 처음에는 바탕에 초점을 둔다. 입력 칸을 누르거나 Tab으로 옮기면 입력할 수 있다.
      * EDT에서 호출해야 한다.
      */
     public void open(String message) {
         showStatus(message == null ? " " : message, false);
         setVisible(true);
         toFront();
-        getContentPane().requestFocusInWindow();
+        nickname.requestFocusInWindow();
     }
 
     private void tryStart() {

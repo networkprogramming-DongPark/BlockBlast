@@ -19,7 +19,8 @@ import java.awt.geom.RoundRectangle2D;
 
 /**
  * 게임 블록처럼 생긴 큰 버튼. 블록 칸(Theme.paintBlockCell)과 같이 위·왼쪽 면은 밝게, 오른쪽·아래 면은 어둡게 칠하고,
- * 아래에 두께를 그려 한 덩어리로 튀어나온 블록처럼 보인다. 누르면 두께만큼 내려가 블록을 눌러 넣는 느낌을 준다.
+ * 아래에 두께를 그려 튀어나온 블록처럼 보인다. 윗면에는 옅은 이음선을 넣어 정사각형 칸 여러 개가 이어진
+ * 가로 막대 블록처럼 보이게 했다. 누르면 두께만큼 내려가 블록을 눌러 넣는 느낌을 준다.
  */
 final class BlockButton extends JButton {
     /** 버튼 아래로 보이는 블록의 두께(px). */
@@ -81,6 +82,22 @@ final class BlockButton extends JButton {
             side.intersect(outline);
             g.setColor(shades[i]);
             g.fill(side);
+        }
+
+        // 칸 사이의 이음선: 어두운 선 오른쪽에 밝은 선을 붙여 홈처럼 보이게 한다.
+        // 글자를 가로지르면 읽기 어려우므로 글자 영역 안의 이음선은 그리지 않는다.
+        int cells = Math.max(1, Math.round(w / (float) h));
+        float labelHalf = labelWidth(g) / 2f + 10;
+        g.setStroke(new BasicStroke(1.5f));
+        for (int i = 1; i < cells; i++) {
+            float x = w * i / (float) cells;
+            if (Math.abs(x - w / 2f) < labelHalf) {
+                continue;
+            }
+            g.setColor(Theme.mix(base, Color.BLACK, 0.22));
+            g.draw(new java.awt.geom.Line2D.Float(x, top + edge, x, top + h - edge));
+            g.setColor(Theme.mix(base, Color.WHITE, 0.30));
+            g.draw(new java.awt.geom.Line2D.Float(x + 1.5f, top + edge, x + 1.5f, top + h - edge));
         }
 
         // 윗면 위쪽 절반에 옅은 광택
