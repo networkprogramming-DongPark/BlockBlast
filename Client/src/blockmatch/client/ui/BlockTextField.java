@@ -5,6 +5,7 @@ import javax.swing.JTextField;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -14,11 +15,14 @@ import java.awt.geom.RoundRectangle2D;
 
 /**
  * 보드의 빈 칸처럼 생긴 입력 칸. 남색 보드 위에 움푹 파인 칸으로 보이도록 위쪽에 그림자를 넣고,
- * 입력 중이면 파란 블록 색 테두리를 두른다.
+ * 입력 중이면 파란 블록 색 테두리를 두른다. 비어 있고 입력 중이 아닐 때는 칸 안에 안내 글자(placeholder)를 흐리게 보여 준다.
  */
 final class BlockTextField extends JTextField {
     private static final int ARC = 12;
     private static final Color FOCUS = new Color(0x8399EF);
+    private static final Color PLACEHOLDER = new Color(0x8A92B6);
+
+    private String placeholder = "";
 
     BlockTextField(int columns) {
         super(columns);
@@ -42,6 +46,12 @@ final class BlockTextField extends JTextField {
         });
     }
 
+    /** 칸이 비어 있고 입력 중이 아닐 때 칸 안에 보여 줄 안내 글자. */
+    void setPlaceholder(String text) {
+        placeholder = text;
+        repaint();
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = Theme.smooth(graphics);
@@ -61,5 +71,14 @@ final class BlockTextField extends JTextField {
         g.draw(cell);
         g.dispose();
         super.paintComponent(graphics);
+        if (getText().isEmpty() && !isFocusOwner() && !placeholder.isEmpty()) {
+            Graphics2D p = Theme.smooth(graphics);
+            p.setFont(Theme.font(Font.PLAIN, 14f));
+            FontMetrics metrics = p.getFontMetrics();
+            p.setColor(PLACEHOLDER);
+            p.drawString(placeholder, (w - metrics.stringWidth(placeholder)) / 2,
+                    (h - metrics.getHeight()) / 2 + metrics.getAscent());
+            p.dispose();
+        }
     }
 }
