@@ -68,8 +68,8 @@ public final class MainFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         GameTitleLogo title = new GameTitleLogo();
-        JLabel subtitle = label("1:1 실시간 대전", Font.PLAIN, 16f, Theme.MUTED);
-        JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Color.WHITE);
+        JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Theme.CREAM);
+        nicknameLabel.setFont(Theme.chunkyFont(19f));
 
         nickname.setText(initialNickname == null ? "" : initialNickname);
         nickname.setHorizontalAlignment(SwingConstants.CENTER);
@@ -97,7 +97,7 @@ public final class MainFrame extends JFrame {
         BlockButton startButton = new BlockButton("게임 시작", START_COLOR, 280, 54);
         startButton.addActionListener(event -> tryStart());
 
-        status.setFont(Theme.font(Font.PLAIN, 13f));
+        status.setFont(Theme.roundFont(13.5f));
 
         JPanel card = new BoardCard();
         GridBagConstraints c = new GridBagConstraints();
@@ -115,9 +115,7 @@ public final class MainFrame extends JFrame {
         GridBagConstraints row = new GridBagConstraints();
         row.gridx = 0;
         content.add(title, row);
-        row.insets = new Insets(4, 0, 22, 0);
-        content.add(subtitle, row);
-        row.insets = new Insets(0, 0, 18, 0);
+        row.insets = new Insets(14, 0, 18, 0);
         content.add(trophy, row);
         row.insets = new Insets(0, 0, 0, 0);
         content.add(card, row);
@@ -193,17 +191,20 @@ public final class MainFrame extends JFrame {
     }
 
     /**
-     * 게임 보드처럼 생긴 입력 판. 남색 바탕에 보드의 빈 칸 무늬를 옅게 깔고, 맨 윗줄은 여러 색 블록으로 채워
-     * 곧 지워질 한 줄처럼 보이게 한다. 칸 수는 판 크기에 맞춰 정하고, 남는 폭은 양쪽에 똑같이 나눈다.
+     * 게임 보드처럼 생긴 입력 판. 위의 로고와 어울리도록 모서리를 크게 둥글리고, 로고 글자처럼 진한 남보라 테두리와
+     * 아래로 두툼한 그림자를 둔다. 남색 바탕에 둥근 빈 칸 무늬를 옅게 깔고, 맨 윗줄은 로고의 블록처럼 반들반들한
+     * 사탕 블록으로 채운다. 칸 수는 판 크기에 맞춰 정하고, 남는 폭은 양쪽에 똑같이 나눈다.
      */
     private static final class BoardCard extends JPanel {
         private static final int PITCH = 26;
         private static final int CELL = 22;
         private static final int PAD = 14;
-        private static final int ARC = 30;
-        private static final int SHADOW = 6;
-        /** 윗줄 블록의 색 순서(BlockShape 색상 번호). */
-        private static final int[] TOP_ROW = {1, 2, 3, 4, 5, 6};
+        private static final int ARC = 44;
+        private static final int SHADOW = 8;
+        private static final float OUTLINE = 3.5f;
+        /** 윗줄 블록 색: 로고의 블록 색(파랑, 노랑, 보라, 분홍, 초록, 주황). */
+        private static final Color[] TOP_ROW = {new Color(0x86A6F7), new Color(0xF8CF4A), new Color(0xC08FF2),
+                new Color(0xF48A9B), new Color(0x7ED39C), new Color(0xFFB45C)};
 
         BoardCard() {
             super(new GridBagLayout());
@@ -217,10 +218,12 @@ public final class MainFrame extends JFrame {
             Graphics2D g = Theme.smooth(graphics);
             int w = getWidth();
             int h = getHeight() - SHADOW;
-            g.setColor(new Color(0x1B, 0x21, 0x4A, 70));
-            g.fill(new RoundRectangle2D.Double(0, SHADOW, w, h, ARC, ARC));
-            RoundRectangle2D body = new RoundRectangle2D.Double(0, 0, w, h, ARC, ARC);
-            g.setColor(Theme.BOARD);
+            double inset = OUTLINE / 2;
+            // 로고처럼 아래로 두툼한 그림자
+            g.setColor(Theme.LOGO_OUTLINE);
+            g.fill(new RoundRectangle2D.Double(inset, SHADOW, w - OUTLINE, h - inset, ARC, ARC));
+            RoundRectangle2D body = new RoundRectangle2D.Double(inset, inset, w - OUTLINE, h - OUTLINE, ARC, ARC);
+            g.setPaint(new java.awt.GradientPaint(0, 0, new Color(0x323A72), 0, h, new Color(0x252A57)));
             g.fill(body);
 
             g.clip(body);
@@ -228,22 +231,27 @@ public final class MainFrame extends JFrame {
             int rows = (h - PAD * 2 + PITCH - CELL) / PITCH;
             int x0 = (w - (cols * PITCH - (PITCH - CELL))) / 2;
             int y0 = (h - (rows * PITCH - (PITCH - CELL))) / 2;
-            Color empty = Theme.mix(Theme.BOARD, Theme.EMPTY_CELL, 0.45);
+            Color empty = new Color(255, 255, 255, 14);
             for (int r = 0; r < rows; r++) {
                 for (int c = 0; c < cols; c++) {
                     int x = x0 + c * PITCH;
                     int y = y0 + r * PITCH;
                     if (r == 0) {
-                        Theme.paintBlockCell(g, x, y, CELL, Theme.blockColor(TOP_ROW[c % TOP_ROW.length]));
+                        Theme.paintCandyCell(g, x, y, CELL, TOP_ROW[c % TOP_ROW.length]);
                     } else {
                         g.setColor(empty);
-                        g.fill(new RoundRectangle2D.Double(x, y, CELL, CELL, 5, 5));
+                        g.fill(new RoundRectangle2D.Double(x, y, CELL, CELL, 9, 9));
                     }
                 }
             }
             g.setClip(null);
-            g.setColor(Theme.mix(Theme.BOARD, Color.WHITE, 0.12));
-            g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, ARC, ARC));
+            // 안쪽의 밝은 테두리와 바깥의 진한 테두리
+            g.setStroke(new java.awt.BasicStroke(1.5f));
+            g.setColor(new Color(255, 255, 255, 40));
+            g.draw(new RoundRectangle2D.Double(OUTLINE + 2, OUTLINE + 2, w - OUTLINE * 2 - 4, h - OUTLINE * 2 - 4, ARC - 6, ARC - 6));
+            g.setStroke(new java.awt.BasicStroke(OUTLINE));
+            g.setColor(Theme.LOGO_OUTLINE);
+            g.draw(body);
             g.dispose();
         }
     }
@@ -255,7 +263,7 @@ public final class MainFrame extends JFrame {
         Backdrop() {
             super(new GridBagLayout());
             setBackground(Theme.BACKGROUND);
-            setPreferredSize(new Dimension(920, 700));
+            setPreferredSize(new Dimension(920, 760));
         }
 
         @Override

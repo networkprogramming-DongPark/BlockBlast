@@ -24,7 +24,7 @@ import java.awt.geom.RoundRectangle2D;
 final class BlockButton extends JButton {
     /** 버튼 아래로 보이는 블록의 두께(px). */
     private static final int DEPTH = 6;
-    private static final int ARC = 16;
+    private static final int ARC = 26;
     /** 재생 표시와 글자 사이 간격. */
     private static final int ICON_GAP = 10;
 
@@ -33,8 +33,8 @@ final class BlockButton extends JButton {
     BlockButton(String text, Color color, int width, int height) {
         super(text);
         this.color = color;
-        setFont(Theme.font(Font.BOLD, 19f));
-        setForeground(Color.WHITE);
+        setFont(Theme.chunkyFont(22f));
+        setForeground(Theme.CREAM);
         setContentAreaFilled(false);
         setFocusPainted(false);
         setBorderPainted(false);
@@ -58,8 +58,8 @@ final class BlockButton extends JButton {
                 : pressed ? Theme.mix(color, Color.BLACK, 0.06)
                 : getModel().isRollover() ? Theme.mix(color, Color.WHITE, 0.12) : color;
 
-        // 아래쪽 두께
-        g.setColor(Theme.mix(base, Color.BLACK, 0.42));
+        // 아래쪽 두께: 로고처럼 진한 남보라색
+        g.setColor(Theme.LOGO_OUTLINE);
         g.fill(new RoundRectangle2D.Double(0, DEPTH, w, h, ARC, ARC));
 
         // 윗면과 네 면의 명암
@@ -83,14 +83,16 @@ final class BlockButton extends JButton {
             g.fill(side);
         }
 
-        // 윗면 위쪽 절반에 옅은 광택
-        g.setPaint(new GradientPaint(0, top + edge, new Color(255, 255, 255, 70), 0, top + h / 2f, new Color(255, 255, 255, 0)));
-        g.fill(new RoundRectangle2D.Double(edge, top + edge, w - edge * 2, h / 2.0 - edge, ARC / 2.0, ARC / 2.0));
+        // 로고의 블록처럼 위쪽에 넓은 빛 반사와 왼쪽 위의 하얀 점
+        g.setPaint(new GradientPaint(0, top + edge, new Color(255, 255, 255, 110), 0, top + h / 2f, new Color(255, 255, 255, 10)));
+        g.fill(new RoundRectangle2D.Double(edge + 6, top + edge, w - edge * 2 - 12, h / 2.0 - edge, ARC * 0.6, ARC * 0.6));
+        g.setColor(new Color(255, 255, 255, 220));
+        g.fill(new java.awt.geom.Ellipse2D.Double(edge + 10, top + edge + 3, 14, 8));
 
         // 테두리
-        g.setStroke(new BasicStroke(1.5f));
-        g.setColor(Theme.mix(base, Color.BLACK, 0.45));
-        g.draw(new RoundRectangle2D.Double(0.75, top + 0.75, w - 1.5, h - 1.5, ARC, ARC));
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(Theme.LOGO_OUTLINE);
+        g.draw(new RoundRectangle2D.Double(1.5, top + 1.5, w - 3, h - 3, ARC, ARC));
         if (isFocusOwner()) {
             g.setColor(new Color(255, 255, 255, 200));
             g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {4f, 4f}, 0f));
@@ -110,22 +112,25 @@ final class BlockButton extends JButton {
         int gap = ICON_GAP;
         int x = (w - labelWidth(g)) / 2;
         int baseline = top + (h - metrics.getHeight()) / 2 + metrics.getAscent();
-        Color shadow = Theme.mix(isEnabled() ? color : new Color(0x8A90AA), Color.BLACK, 0.5);
-
         int iconY = top + (h - icon) / 2;
         Path2D play = new Path2D.Double();
         play.moveTo(x, iconY);
         play.lineTo(x + icon * 0.9, iconY + icon / 2.0);
         play.lineTo(x, iconY + icon);
         play.closePath();
+        // 로고 글자처럼 크림색 글자에 진한 남보라 테두리를 두르고, 아래에 같은 색 그림자를 둔다.
+        Area label = new Area(g.getFont().createGlyphVector(g.getFontRenderContext(), text)
+                .getOutline(x + icon + gap, baseline));
+        label.add(new Area(play));
+        g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(Theme.LOGO_OUTLINE);
         g.translate(0, 2);
-        g.setColor(shadow);
-        g.fill(play);
-        g.drawString(text, x + icon + gap, baseline);
+        g.draw(label);
+        g.fill(label);
         g.translate(0, -2);
+        g.draw(label);
         g.setColor(getForeground());
-        g.fill(play);
-        g.drawString(text, x + icon + gap, baseline);
+        g.fill(label);
     }
 
     /** 재생 표시와 글자를 합친 폭. */

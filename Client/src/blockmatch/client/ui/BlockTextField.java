@@ -18,7 +18,7 @@ import java.awt.geom.RoundRectangle2D;
  * 입력 중이면 파란 블록 색 테두리를 두른다. 비어 있고 입력 중이 아닐 때는 칸 안에 안내 글자(placeholder)를 흐리게 보여 준다.
  */
 final class BlockTextField extends JTextField {
-    private static final int ARC = 12;
+    private static final int ARC = 22;
     private static final Color FOCUS = new Color(0x8399EF);
     private static final Color PLACEHOLDER = new Color(0x8A92B6);
 
@@ -27,8 +27,8 @@ final class BlockTextField extends JTextField {
     BlockTextField(int columns) {
         super(columns);
         setOpaque(false);
-        setFont(Theme.font(Font.BOLD, 18f));
-        setForeground(Color.WHITE);
+        setFont(Theme.chunkyFont(20f));
+        setForeground(Theme.CREAM);
         setCaretColor(Color.WHITE);
         setSelectionColor(new Color(0x5B6CC2));
         setSelectedTextColor(Color.WHITE);
@@ -58,7 +58,7 @@ final class BlockTextField extends JTextField {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D cell = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, ARC, ARC);
-        g.setColor(Theme.mix(Theme.EMPTY_CELL, Color.BLACK, 0.12));
+        g.setColor(new Color(0x1E2248));
         g.fill(cell);
         // 위쪽 안쪽 그림자: 칸이 보드 안으로 들어가 보이게 한다.
         g.clip(cell);
@@ -66,14 +66,14 @@ final class BlockTextField extends JTextField {
         g.fillRect(0, 0, w, 10);
         g.setClip(null);
         boolean focused = isFocusOwner();
-        g.setStroke(new BasicStroke(focused ? 2.5f : 1.5f));
-        g.setColor(focused ? FOCUS : new Color(0x464E7E));
+        g.setStroke(new BasicStroke(focused ? 3f : 2f));
+        g.setColor(focused ? FOCUS : Theme.LOGO_OUTLINE);
         g.draw(cell);
         g.dispose();
         super.paintComponent(graphics);
         if (getText().isEmpty() && !isFocusOwner() && !placeholder.isEmpty()) {
             Graphics2D p = Theme.smooth(graphics);
-            p.setFont(Theme.font(Font.PLAIN, 14f));
+            p.setFont(Theme.roundFont(14.5f));
             FontMetrics metrics = p.getFontMetrics();
             p.setColor(PLACEHOLDER);
             p.drawString(placeholder, (w - metrics.stringWidth(placeholder)) / 2,
