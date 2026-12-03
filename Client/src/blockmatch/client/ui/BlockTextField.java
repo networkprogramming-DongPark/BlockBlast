@@ -18,7 +18,7 @@ import java.awt.geom.RoundRectangle2D;
  * 입력 중이면 파란 블록 색 테두리를 두른다. 비어 있고 입력 중이 아닐 때는 칸 안에 안내 글자(placeholder)를 흐리게 보여 준다.
  */
 final class BlockTextField extends JTextField {
-    private static final int ARC = 22;
+    private static final int ARC = 18;
     private static final Color FOCUS = new Color(0x8399EF);
     private static final Color PLACEHOLDER = new Color(0x8A92B6);
 
@@ -27,7 +27,7 @@ final class BlockTextField extends JTextField {
     BlockTextField(int columns) {
         super(columns);
         setOpaque(false);
-        setFont(Theme.chunkyFont(20f));
+        setFont(Theme.font(Font.BOLD, 16f));
         setForeground(Theme.CREAM);
         setCaretColor(Color.WHITE);
         setSelectionColor(new Color(0x5B6CC2));
@@ -67,16 +67,18 @@ final class BlockTextField extends JTextField {
         g.setClip(null);
         boolean focused = isFocusOwner();
         g.setStroke(new BasicStroke(focused ? 3f : 2f));
-        g.setColor(focused ? FOCUS : Theme.LOGO_OUTLINE);
+        g.setColor(focused ? FOCUS : new Color(0x535A8E));
         g.draw(cell);
         g.dispose();
         super.paintComponent(graphics);
         if (getText().isEmpty() && !isFocusOwner() && !placeholder.isEmpty()) {
             Graphics2D p = Theme.smooth(graphics);
-            p.setFont(Theme.roundFont(14.5f));
+            p.setFont(Theme.font(Font.PLAIN, 14f));
             FontMetrics metrics = p.getFontMetrics();
             p.setColor(PLACEHOLDER);
-            p.drawString(placeholder, (w - metrics.stringWidth(placeholder)) / 2,
+            // 글자 정렬을 따른다: 가운데 정렬이면 가운데, 아니면 왼쪽 여백에서 시작한다.
+            int px = getHorizontalAlignment() == CENTER ? (w - metrics.stringWidth(placeholder)) / 2 : getInsets().left;
+            p.drawString(placeholder, px,
                     (h - metrics.getHeight()) / 2 + metrics.getAscent());
             p.dispose();
         }
