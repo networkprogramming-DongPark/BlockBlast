@@ -19,10 +19,13 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.geom.RoundRectangle2D;
 
 /**
  * 메인 화면. 게임 이름을 크게 보여 주고, 닉네임을 입력받아 게임을 시작한다.
+ * 게임 이름 아래에는 최고 기록 판(TrophyBanner)이 있다. 입력한 닉네임의 최고 기록을, 비어 있으면 이 컴퓨터의 가장 높은 기록을 보여 준다.
  * 입력 판은 게임 보드처럼 남색 바탕에 빈 칸 무늬를 깔고 맨 윗줄을 블록으로 채웠으며, 시작 버튼도 블록 모양이다.
  * 게임이 끝나거나 접속에 실패하면 이 화면으로 돌아오고, 그 이유를 아래쪽 안내 줄에 표시한다.
  */
@@ -40,13 +43,28 @@ public final class MainFrame extends JFrame {
         void start(String nickname);
     }
 
+    /** 닉네임별 최고 기록을 알려 준다. 저장은 ClientApp이 만든 BestRecords가 맡는다. */
+    public interface RecordBook {
+        /** 이 닉네임의 최고 점수. 없으면 음수. */
+        int best(String nickname);
+
+        /** 가장 높은 기록의 닉네임. 기록이 없으면 null. */
+        String topName();
+
+        /** 바로 전 게임에서 이 닉네임이 기록을 새로 세웠으면 true. */
+        boolean isFresh(String nickname);
+    }
+
     private final BlockTextField nickname = new BlockTextField(16);
     private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
     private final StartListener listener;
+    private final RecordBook records;
+    private final TrophyBanner trophy = new TrophyBanner();
 
-    public MainFrame(String initialNickname, StartListener listener) {
+    public MainFrame(String initialNickname, StartListener listener, RecordBook records) {
         super("BlockBlast Duo");
         this.listener = listener;
+        this.records = records;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JLabel title = label("BlockBlast Duo", Font.BOLD, 50f, Theme.TEXT);
@@ -58,6 +76,23 @@ public final class MainFrame extends JFrame {
         // 입력 칸이 비어 있고 아직 누르지 않았을 때만 칸 안에 흐리게 보인다.
         nickname.setPlaceholder("1~" + GameConfig.NICKNAME_MAX_LENGTH + "자, '|'는 쓸 수 없습니다");
         nickname.addActionListener(event -> tryStart()); // Enter로도 시작한다.
+        // 닉네임을 바꾸는 대로 그 닉네임의 최고 기록을 보여 준다.
+        nickname.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                refreshRecord();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                refreshRecord();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                refreshRecord();
+            }
+        });
 
         BlockButton startButton = new BlockButton("게임 시작", START_COLOR, 280, 54);
         startButton.addActionListener(event -> tryStart());
@@ -80,8 +115,10 @@ public final class MainFrame extends JFrame {
         GridBagConstraints row = new GridBagConstraints();
         row.gridx = 0;
         content.add(title, row);
-        row.insets = new Insets(4, 0, 34, 0);
+        row.insets = new Insets(4, 0, 22, 0);
         content.add(subtitle, row);
+        row.insets = new Insets(0, 0, 18, 0);
+        content.add(trophy, row);
         row.insets = new Insets(0, 0, 0, 0);
         content.add(card, row);
 
@@ -95,6 +132,7 @@ public final class MainFrame extends JFrame {
         });
         setContentPane(content);
         showStatus(" ", false);
+        refreshRecord();
         pack();
         setMinimumSize(getSize());
         setLocationRelativeTo(null);
@@ -107,6 +145,7 @@ public final class MainFrame extends JFrame {
      */
     public void open(String message) {
         showStatus(message == null ? " " : message, false);
+        refreshRecord();
         setVisible(true);
         toFront();
         getContentPane().requestFocusInWindow();
@@ -124,6 +163,17 @@ public final class MainFrame extends JFrame {
             nickname.setText(name);
             showStatus(" ", false);
             listener.start(name);
+        }
+    }
+
+    /** 입력한 닉네임의 최고 기록을, 비어 있으면 가장 높은 기록을 최고 기록 판에 보여 준다. */
+    private void refreshRecord() {
+        String name = nickname.getText().trim();
+        if (name.isEmpty()) {
+            String top = records.topName();
+            trophy.show(top == null ? -1 : records.best(top), top, false, records.isFresh(top));
+        } else {
+            trophy.show(records.best(name), name, true, records.isFresh(name));
         }
     }
 
@@ -205,7 +255,7 @@ public final class MainFrame extends JFrame {
         Backdrop() {
             super(new GridBagLayout());
             setBackground(Theme.BACKGROUND);
-            setPreferredSize(new Dimension(920, 600));
+            setPreferredSize(new Dimension(920, 700));
         }
 
         @Override

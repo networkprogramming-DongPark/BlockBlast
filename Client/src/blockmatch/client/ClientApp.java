@@ -19,13 +19,15 @@ final class ClientApp {
 
     private final String host;
     private final MainFrame mainFrame;
+    /** 닉네임별 최고 기록. 게임이 끝날 때 GameSession이 갱신하고, 메인 화면이 보여 준다. */
+    private final BestRecords records = new BestRecords();
     /** 지금 진행 중인 게임 창과 연결. 메인 화면에 있을 때는 null. */
     private GameFrame gameFrame;
     private ServerConnection connection;
 
     ClientApp(String host, String initialNickname) {
         this.host = host;
-        mainFrame = new MainFrame(initialNickname, this::startGame);
+        mainFrame = new MainFrame(initialNickname, this::startGame, records);
     }
 
     void showMain() {
@@ -42,7 +44,7 @@ final class ClientApp {
         // Swing 컴포넌트는 EDT에서만 변경한다.
         ServerConnection newConnection = new ServerConnection(host, nickname,
                 message -> SwingUtilities.invokeLater(() -> frame.showMessage(message)),
-                new GameSession(state, frame, backToMain));
+                new GameSession(state, frame, backToMain, records));
         frame.setChatSender(text -> newConnection.send(Protocol.CHAT, text));
         frame.setPlaceSender((handIndex, row, col) -> newConnection.send(Protocol.PLACE, handIndex, row, col));
         frame.setRematchSender(() -> newConnection.send(Protocol.REMATCH));
@@ -50,6 +52,7 @@ final class ClientApp {
 
         gameFrame = frame;
         connection = newConnection;
+        records.clearFresh();
         mainFrame.setVisible(false);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
