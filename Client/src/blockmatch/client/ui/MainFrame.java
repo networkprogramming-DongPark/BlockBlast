@@ -67,7 +67,7 @@ public final class MainFrame extends JFrame {
         this.records = records;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        JLabel title = label("BlockBlast Duo", Font.BOLD, 50f, Theme.TEXT);
+        GameTitleLogo title = new GameTitleLogo();
         JLabel subtitle = label("1:1 실시간 대전", Font.PLAIN, 16f, Theme.MUTED);
         JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Color.WHITE);
 
