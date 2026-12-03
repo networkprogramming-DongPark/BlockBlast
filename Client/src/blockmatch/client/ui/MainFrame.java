@@ -18,21 +18,28 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.geom.RoundRectangle2D;
 
 /**
  * 메인 화면. 게임 이름을 크게 보여 주고, 닉네임을 입력받아 게임을 시작한다.
+ * 입력 판은 게임 보드처럼 남색 바탕에 빈 칸 무늬를 깔고 맨 윗줄을 블록으로 채웠으며, 시작 버튼도 블록 모양이다.
  * 게임이 끝나거나 접속에 실패하면 이 화면으로 돌아오고, 그 이유를 아래쪽 안내 줄에 표시한다.
  */
 public final class MainFrame extends JFrame {
     /** 안내 문구가 이 폭(px)을 넘으면 다음 줄로 넘긴다. */
     private static final int STATUS_WIDTH = 270;
+    /** 판 위에서 읽기 좋은 밝은 글자색. */
+    private static final Color LIGHT_TEXT = new Color(0xB3B9D1);
+    private static final Color ERROR_TEXT = new Color(0xFF8E9C);
+    /** 시작 버튼 색: 블록의 주황색을 진하게 한 색. */
+    private static final Color START_COLOR = new Color(0xF0A23E);
 
     /** "게임 시작"을 눌렀을 때 쓸 수 있는 닉네임을 받아 게임을 시작한다. */
     public interface StartListener {
         void start(String nickname);
     }
 
-    private final JTextField nickname = new RoundTextField(16);
+    private final JTextField nickname = new BlockTextField(16);
     private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
     private final StartListener listener;
 
@@ -43,30 +50,19 @@ public final class MainFrame extends JFrame {
 
         JLabel title = label("BlockBlast Duo", Font.BOLD, 50f, Theme.TEXT);
         JLabel subtitle = label("1:1 실시간 대전", Font.PLAIN, 16f, Theme.MUTED);
-        JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Theme.TEXT);
-        JLabel hint = label("1~" + GameConfig.NICKNAME_MAX_LENGTH + "자, '|'는 쓸 수 없습니다", Font.PLAIN, 12f, Theme.MUTED);
+        JLabel nicknameLabel = label("닉네임", Font.BOLD, 15f, Color.WHITE);
+        JLabel hint = label("1~" + GameConfig.NICKNAME_MAX_LENGTH + "자, '|'는 쓸 수 없습니다", Font.PLAIN, 12f, LIGHT_TEXT);
 
         nickname.setText(initialNickname == null ? "" : initialNickname);
-        nickname.setFont(Theme.font(Font.PLAIN, 17f));
         nickname.setHorizontalAlignment(SwingConstants.CENTER);
         nickname.addActionListener(event -> tryStart()); // Enter로도 시작한다.
 
-        RoundButton startButton = new RoundButton("게임 시작", true).withSize(260, 50);
-        startButton.setFont(Theme.font(Font.BOLD, 17f));
+        BlockButton startButton = new BlockButton("게임 시작", START_COLOR, 280, 54);
         startButton.addActionListener(event -> tryStart());
 
         status.setFont(Theme.font(Font.PLAIN, 13f));
 
-        JPanel card = new JPanel(new GridBagLayout()) {
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g = Theme.smooth(graphics);
-                Theme.paintCard(g, getWidth(), getHeight(), 36, Theme.CARD, Theme.CARD_BORDER);
-                g.dispose();
-            }
-        };
-        card.setOpaque(false);
-        card.setBorder(BorderFactory.createEmptyBorder(28, 48, 24, 48));
+        JPanel card = new BoardCard();
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.fill = GridBagConstraints.HORIZONTAL;
@@ -74,7 +70,7 @@ public final class MainFrame extends JFrame {
         card.add(nicknameLabel, c);
         card.add(nickname, c);
         card.add(hint, c);
-        c.insets = new Insets(10, 0, 12, 0);
+        c.insets = new Insets(12, 0, 12, 0);
         card.add(startButton, c);
         c.insets = new Insets(0, 0, 0, 0);
         card.add(status, c);
@@ -125,7 +121,7 @@ public final class MainFrame extends JFrame {
     private void showStatus(String text, boolean error) {
         String escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         status.setText("<html><div style='text-align:center; width:" + STATUS_WIDTH + "px'>" + escaped + "</div></html>");
-        status.setForeground(error ? Theme.RED : Theme.MUTED);
+        status.setForeground(error ? ERROR_TEXT : LIGHT_TEXT);
         revalidate();
     }
 
@@ -134,6 +130,62 @@ public final class MainFrame extends JFrame {
         label.setFont(Theme.font(style, size));
         label.setForeground(color);
         return label;
+    }
+
+    /**
+     * 게임 보드처럼 생긴 입력 판. 남색 바탕에 보드의 빈 칸 무늬를 옅게 깔고, 맨 윗줄은 여러 색 블록으로 채워
+     * 곧 지워질 한 줄처럼 보이게 한다. 칸 수는 판 크기에 맞춰 정하고, 남는 폭은 양쪽에 똑같이 나눈다.
+     */
+    private static final class BoardCard extends JPanel {
+        private static final int PITCH = 26;
+        private static final int CELL = 22;
+        private static final int PAD = 14;
+        private static final int ARC = 30;
+        private static final int SHADOW = 6;
+        /** 윗줄 블록의 색 순서(BlockShape 색상 번호). */
+        private static final int[] TOP_ROW = {1, 2, 3, 4, 5, 6};
+
+        BoardCard() {
+            super(new GridBagLayout());
+            setOpaque(false);
+            // 위쪽은 블록 한 줄과 그 아래 여백만큼 비운다.
+            setBorder(BorderFactory.createEmptyBorder(PAD + PITCH + 20, 46, 26 + SHADOW, 46));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = Theme.smooth(graphics);
+            int w = getWidth();
+            int h = getHeight() - SHADOW;
+            g.setColor(new Color(0x1B, 0x21, 0x4A, 70));
+            g.fill(new RoundRectangle2D.Double(0, SHADOW, w, h, ARC, ARC));
+            RoundRectangle2D body = new RoundRectangle2D.Double(0, 0, w, h, ARC, ARC);
+            g.setColor(Theme.BOARD);
+            g.fill(body);
+
+            g.clip(body);
+            int cols = (w - PAD * 2 + PITCH - CELL) / PITCH;
+            int rows = (h - PAD * 2 + PITCH - CELL) / PITCH;
+            int x0 = (w - (cols * PITCH - (PITCH - CELL))) / 2;
+            int y0 = (h - (rows * PITCH - (PITCH - CELL))) / 2;
+            Color empty = Theme.mix(Theme.BOARD, Theme.EMPTY_CELL, 0.45);
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    int x = x0 + c * PITCH;
+                    int y = y0 + r * PITCH;
+                    if (r == 0) {
+                        Theme.paintBlockCell(g, x, y, CELL, Theme.blockColor(TOP_ROW[c % TOP_ROW.length]));
+                    } else {
+                        g.setColor(empty);
+                        g.fill(new RoundRectangle2D.Double(x, y, CELL, CELL, 5, 5));
+                    }
+                }
+            }
+            g.setClip(null);
+            g.setColor(Theme.mix(Theme.BOARD, Color.WHITE, 0.12));
+            g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, ARC, ARC));
+            g.dispose();
+        }
     }
 
     /** 가장자리에 블록을 흩어 놓은 바탕. */

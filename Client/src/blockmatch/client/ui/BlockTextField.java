@@ -1,0 +1,65 @@
+package blockmatch.client.ui;
+
+import javax.swing.BorderFactory;
+import javax.swing.JTextField;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
+import java.awt.geom.RoundRectangle2D;
+
+/**
+ * 보드의 빈 칸처럼 생긴 입력 칸. 남색 보드 위에 움푹 파인 칸으로 보이도록 위쪽에 그림자를 넣고,
+ * 입력 중이면 파란 블록 색 테두리를 두른다.
+ */
+final class BlockTextField extends JTextField {
+    private static final int ARC = 12;
+    private static final Color FOCUS = new Color(0x8399EF);
+
+    BlockTextField(int columns) {
+        super(columns);
+        setOpaque(false);
+        setFont(Theme.font(Font.BOLD, 18f));
+        setForeground(Color.WHITE);
+        setCaretColor(Color.WHITE);
+        setSelectionColor(new Color(0x5B6CC2));
+        setSelectedTextColor(Color.WHITE);
+        setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 14));
+        addFocusListener(new FocusListener() {
+            @Override
+            public void focusGained(FocusEvent event) {
+                repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent event) {
+                repaint();
+            }
+        });
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        Graphics2D g = Theme.smooth(graphics);
+        int w = getWidth();
+        int h = getHeight();
+        RoundRectangle2D cell = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, ARC, ARC);
+        g.setColor(Theme.mix(Theme.EMPTY_CELL, Color.BLACK, 0.12));
+        g.fill(cell);
+        // 위쪽 안쪽 그림자: 칸이 보드 안으로 들어가 보이게 한다.
+        g.clip(cell);
+        g.setPaint(new GradientPaint(0, 1, new Color(0, 0, 0, 90), 0, 9, new Color(0, 0, 0, 0)));
+        g.fillRect(0, 0, w, 10);
+        g.setClip(null);
+        boolean focused = isFocusOwner();
+        g.setStroke(new BasicStroke(focused ? 2.5f : 1.5f));
+        g.setColor(focused ? FOCUS : new Color(0x464E7E));
+        g.draw(cell);
+        g.dispose();
+        super.paintComponent(graphics);
+    }
+}
