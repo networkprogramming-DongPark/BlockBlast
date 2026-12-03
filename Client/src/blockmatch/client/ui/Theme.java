@@ -52,6 +52,19 @@ final class Theme {
     private static final String[] FONT_CANDIDATES = {"맑은 고딕", "Malgun Gothic", "Apple SD Gothic Neo"};
     private static final String FONT_FAMILY = findFontFamily();
 
+    /**
+     * 로고와 어울리는 둥근 글꼴. 큰 글자는 굵고 둥근 헤드라인체, 작은 글자는 말랑말랑한 둥근체를 쓴다.
+     * 한컴오피스에 들어 있는 글꼴이라 없는 컴퓨터에서는 맑은 고딕 굵게로 바뀐다.
+     */
+    private static final String[] CHUNKY_CANDIDATES = {"휴먼둥근헤드라인", "한컴 말랑말랑 Bold"};
+    private static final String[] ROUND_CANDIDATES = {"한컴 말랑말랑 Bold", "휴먼둥근헤드라인"};
+    private static final String CHUNKY_FAMILY = findFamily(CHUNKY_CANDIDATES);
+    private static final String ROUND_FAMILY = findFamily(ROUND_CANDIDATES);
+
+    /** 로고 글자와 블록의 진한 남보라 테두리 색과 크림색 글자색. */
+    static final Color LOGO_OUTLINE = new Color(0x262A62);
+    static final Color CREAM = new Color(0xFFF4E6);
+
     /** 칸 크기별 블록 칸의 다섯 면. 같은 크기를 계속 그리므로 한 번만 계산한다. EDT에서만 쓴다. */
     private static final Map<Integer, Shape[]> CELL_FACES = new HashMap<>();
 
@@ -64,6 +77,37 @@ final class Theme {
 
     static Font font(int style, float size) {
         return new Font(FONT_FAMILY, style, 1).deriveFont(size);
+    }
+
+    /** 큰 제목, 버튼, 점수 숫자에 쓰는 굵고 둥근 글꼴. */
+    static Font chunkyFont(float size) {
+        return CHUNKY_FAMILY == null ? font(Font.BOLD, size) : new Font(CHUNKY_FAMILY, Font.PLAIN, 1).deriveFont(size);
+    }
+
+    /** 안내 문구처럼 작은 글자에 쓰는 둥근 글꼴. */
+    static Font roundFont(float size) {
+        return ROUND_FAMILY == null ? font(Font.BOLD, size) : new Font(ROUND_FAMILY, Font.PLAIN, 1).deriveFont(size);
+    }
+
+    /**
+     * 로고의 블록처럼 둥글고 반들반들한 블록 한 칸. 모서리를 크게 깎고, 아래쪽은 어둡게, 위쪽에는 빛 반사와
+     * 왼쪽 위의 하얀 점을 그려 사탕처럼 보이게 한다.
+     */
+    static void paintCandyCell(Graphics2D graphics, double x, double y, double size, Color color) {
+        Graphics2D g = smooth(graphics);
+        double arc = size * 0.42;
+        RoundRectangle2D cell = new RoundRectangle2D.Double(x, y, size, size, arc, arc);
+        g.setPaint(new java.awt.GradientPaint((float) x, (float) y, mix(color, Color.WHITE, 0.18),
+                (float) x, (float) (y + size), mix(color, Color.BLACK, 0.18)));
+        g.fill(cell);
+        g.setColor(new Color(255, 255, 255, 95));
+        g.fill(new RoundRectangle2D.Double(x + size * 0.14, y + size * 0.10, size * 0.72, size * 0.34, arc * 0.6, arc * 0.6));
+        g.setColor(new Color(255, 255, 255, 210));
+        g.fill(new java.awt.geom.Ellipse2D.Double(x + size * 0.18, y + size * 0.16, size * 0.16, size * 0.12));
+        g.setStroke(new BasicStroke((float) Math.max(1.2, size * 0.06)));
+        g.setColor(mix(color, LOGO_OUTLINE, 0.55));
+        g.draw(cell);
+        g.dispose();
     }
 
     /** 가장자리를 매끄럽게 그리도록 설정한 복사본. 다 쓰면 dispose()해야 한다. */
@@ -170,6 +214,19 @@ final class Theme {
             polygon.addPoint(xy[i], xy[i + 1]);
         }
         return polygon;
+    }
+
+    /** 후보 중 설치된 첫 글꼴. 없으면 null. */
+    private static String findFamily(String[] candidates) {
+        Set<String> installed = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        installed.addAll(Arrays.asList(
+                GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
+        for (String family : candidates) {
+            if (installed.contains(family)) {
+                return family;
+            }
+        }
+        return null;
     }
 
     private static String findFontFamily() {

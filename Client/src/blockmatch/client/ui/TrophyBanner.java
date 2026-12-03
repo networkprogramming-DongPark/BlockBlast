@@ -10,7 +10,6 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
 import java.awt.RadialGradientPaint;
 import java.awt.Shape;
 import java.awt.font.FontRenderContext;
@@ -21,11 +20,11 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
-import java.util.Arrays;
 import java.util.Random;
 
 /**
- * 메인 화면의 최고 기록 판. 남색 판에 금색 테두리를 두르고, 왼쪽에 금 트로피, 오른쪽에 금빛 점수를 크게 보여 준다.
+ * 메인 화면의 최고 기록 판. 글자는 로고와 어울리는 둥근 글꼴(Theme.chunkyFont, roundFont)을 쓴다.
+ * 남색 판에 금색 테두리를 두르고, 왼쪽에 금 트로피, 오른쪽에 금빛 점수를 크게 보여 준다.
  * 점수 글자에는 주기적으로 흰 빛이 훑고 지나가고, 트로피 둘레에서 별이 반짝인다. 방금 기록을 새로 세웠으면 NEW 표시를 단다.
  * 움직임은 보이는 동안만 타이머로 다시 그린다. EDT에서만 쓴다.
  */
@@ -39,9 +38,6 @@ final class TrophyBanner extends JComponent {
     static final Color GOLD_DEEP = new Color(0xE79A2B);
     private static final Color GOLD_DARK = new Color(0x8A5A12);
 
-    /** 점수 숫자에 쓸 굵은 글꼴. 앞에서부터 설치된 첫 글꼴을 쓴다. */
-    private static final String[] NUMBER_FONTS = {"Arial Black", "Impact", "Segoe UI Black"};
-    private static final String NUMBER_FAMILY = findNumberFont();
 
     private final Timer timer = new Timer(33, event -> repaint());
     private final long startedAt = System.nanoTime();
@@ -129,16 +125,16 @@ final class TrophyBanner extends JComponent {
     /** 위쪽에 작은 제목, 아래에 금빛 점수. */
     private void paintScore(Graphics2D g, double x, int h, double t) {
         String caption = mine ? "나의 최고 기록" : "이 컴퓨터 최고 기록 · " + owner;
-        g.setFont(Theme.font(Font.BOLD, 13f));
+        g.setFont(Theme.roundFont(14f));
         g.setColor(GOLD_LIGHT);
         g.drawString("BEST RECORD", (float) x, h * 0.31f);
         FontMetrics small = g.getFontMetrics();
-        g.setFont(Theme.font(Font.PLAIN, 12.5f));
+        g.setFont(Theme.roundFont(13f));
         g.setColor(new Color(0xC9CEE6));
         g.drawString(caption, (float) x + small.stringWidth("BEST RECORD") + 10, h * 0.31f);
 
         String number = String.format("%,d", score);
-        Font font = new Font(NUMBER_FAMILY, Font.BOLD, 1).deriveFont(42f);
+        Font font = Theme.chunkyFont(46f);
         FontRenderContext frc = g.getFontRenderContext();
         GlyphVector glyphs = font.createGlyphVector(frc, number);
         Shape text = AffineTransform.getTranslateInstance(x, h * 0.83).createTransformedShape(glyphs.getOutline());
@@ -157,19 +153,19 @@ final class TrophyBanner extends JComponent {
         g.draw(text);
         paintShine(g, text, t);
 
-        g.setFont(Theme.font(Font.BOLD, 18f));
+        g.setFont(Theme.chunkyFont(21f));
         g.setColor(GOLD_LIGHT);
         g.drawString("점", (float) (box.getMaxX() + 6), (float) (h * 0.83));
     }
 
     private void paintEmpty(Graphics2D g, double x, int h) {
-        g.setFont(Theme.font(Font.BOLD, 13f));
+        g.setFont(Theme.roundFont(14f));
         g.setColor(GOLD_LIGHT);
         g.drawString("BEST RECORD", (float) x, h * 0.31f);
-        g.setFont(Theme.font(Font.BOLD, 19f));
+        g.setFont(Theme.chunkyFont(21f));
         g.setColor(Color.WHITE);
         g.drawString("아직 기록이 없어요", (float) x, h * 0.62f);
-        g.setFont(Theme.font(Font.PLAIN, 13f));
+        g.setFont(Theme.roundFont(13.5f));
         g.setColor(new Color(0xC9CEE6));
         g.drawString("게임을 끝내면 점수가 여기에 남아요", (float) x, h * 0.84f);
     }
@@ -263,7 +259,7 @@ final class TrophyBanner extends JComponent {
         g.setStroke(new BasicStroke(2f));
         g.setColor(GOLD_LIGHT);
         g.draw(badge);
-        g.setFont(Theme.font(Font.BOLD, 13f));
+        g.setFont(Theme.roundFont(14f));
         FontMetrics m = g.getFontMetrics();
         g.setColor(Color.WHITE);
         g.drawString("NEW!", -m.stringWidth("NEW!") / 2f, m.getAscent() / 2f - 2);
@@ -291,14 +287,4 @@ final class TrophyBanner extends JComponent {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.max(0, Math.min(255, alpha)));
     }
 
-    private static String findNumberFont() {
-        java.util.Set<String> installed = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        installed.addAll(Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-        for (String family : NUMBER_FONTS) {
-            if (installed.contains(family)) {
-                return family;
-            }
-        }
-        return Theme.font(Font.BOLD, 1f).getFamily();
-    }
 }
