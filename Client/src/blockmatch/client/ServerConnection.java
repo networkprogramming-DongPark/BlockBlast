@@ -59,9 +59,6 @@ final class ServerConnection {
     private volatile Socket socket;
     /** close()로 직접 끊었으면 true. 이때는 연결이 끊겼다고 알리지 않는다. */
     private volatile boolean closed;
-    /** 아래 두 값은 수신 스레드(handle)에서만 읽고 쓴다. 상대가 다시 들어왔을 때 재접속인지 알아보는 데 쓴다. */
-    private int myNumber = -1;
-    private String opponentName = "";
 
     ServerConnection(String host, String nickname, Consumer<String> listener, GameListener game) {
         this.host = host;
@@ -148,13 +145,10 @@ final class ServerConnection {
         String[] parts = Protocol.decode(line);
         switch (parts[0]) {
             case Protocol.WELCOME -> {
-                myNumber = parseNumber(parts[1]);
-                game.onWelcome(myNumber);
+                game.onWelcome(parseNumber(parts[1]));
                 listener.accept("입장했습니다. 플레이어 번호: " + parts[1] + " (상대가 들어오면 게임이 시작됩니다)");
             }
             case Protocol.START -> {
-                // 내가 0번이면 상대는 1번이다.
-                opponentName = myNumber == 0 ? parts[2] : parts[1];
                 int seconds = parseNumber(parts[3]);
                 game.onStart(parts[1], parts[2], Math.max(0, seconds));
                 listener.accept("게임 시작: " + parts[1] + " vs " + parts[2] + " (남은 시간 " + parts[3] + "초)");
@@ -171,11 +165,10 @@ final class ServerConnection {
                 game.onOpponentPresence(parts[1], false);
                 listener.accept("상대 " + parts[1] + "님이 접속을 종료했습니다.");
             }
+            // 게임 중의 빈자리에는 나간 사람만 같은 닉네임으로 돌아올 수 있다.
             case Protocol.REJOIN -> {
-                boolean returning = parts[1].equals(opponentName);
-                opponentName = parts[1];
                 game.onOpponentPresence(parts[1], true);
-                listener.accept("상대 " + parts[1] + (returning ? "님이 재접속했습니다." : "님이 접속했습니다."));
+                listener.accept("상대 " + parts[1] + "님이 재접속했습니다.");
             }
             // 채팅 내용에는 "|"가 들어갈 수 있으므로 이름과 내용 두 값까지만 나눈다.
             case Protocol.CHAT -> {
@@ -210,7 +203,7 @@ final class ServerConnection {
     private static String rejectText(String reason) {
         return switch (reason) {
             case Protocol.REASON_BAD_NAME -> "사용할 수 없는 닉네임입니다. 상대와 같은 닉네임인지 확인하세요.";
-            case Protocol.REASON_ROOM_FULL -> "방이 가득 차서 입장할 수 없습니다.";
+            case Protocol.REASON_ROOM_FULL -> "방이 가득 찼거나 다른 두 사람이 게임 중이라 입장할 수 없습니다.";
             case Protocol.REASON_NOT_PLAYING -> "게임이 시작된 뒤에 채팅하거나 블록을 놓을 수 있습니다.";
             case Protocol.REASON_CANNOT_PLACE -> "그 자리에는 블록을 놓을 수 없습니다.";
             case Protocol.REASON_BAD_REQUEST ->

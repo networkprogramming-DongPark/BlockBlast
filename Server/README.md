@@ -1,4 +1,4 @@
-# 블록 매치 - Server
+# BlockBlast Duo - Server
 
 게임 서버입니다. `Common` 모듈이 필요합니다.
 

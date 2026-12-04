@@ -1,4 +1,4 @@
-# 블록 매치 - Client
+# BlockBlast Duo - Client
 
 Java Swing으로 만든 게임 클라이언트입니다. `Common` 모듈이 필요합니다.
 
