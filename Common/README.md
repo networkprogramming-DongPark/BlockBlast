@@ -1,4 +1,4 @@
-# 블록 매치 - Common
+# BlockBlast Duo - Common
 
 공용 모델과 설계 문서를 담은 모듈입니다. 설계 내용은 [docs/DESIGN.md](docs/DESIGN.md)를 참고하세요.
 

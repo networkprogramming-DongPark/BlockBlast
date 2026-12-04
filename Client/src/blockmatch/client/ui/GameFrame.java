@@ -74,7 +74,7 @@ public final class GameFrame extends JFrame {
     private Runnable onClose = () -> { };
 
     public GameFrame(GameState state) {
-        super("블록 매치");
+        super("BlockBlast Duo");
         // 닫기 버튼을 눌러도 프로그램을 끝내지 않고 onClose로 메인 화면에 돌아간다.
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {

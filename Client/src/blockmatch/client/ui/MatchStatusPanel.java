@@ -51,7 +51,7 @@ final class MatchStatusPanel extends JPanel {
 
         JPanel top = column();
         JLabel title = label(Font.BOLD, 22f, Theme.TEXT);
-        title.setText("블록 매치");
+        title.setText("BlockBlast Duo");
         JLabel subtitle = label(Font.PLAIN, 12.5f, Theme.MUTED);
         subtitle.setText("1:1 실시간 대전");
         JLabel versus = label(Font.BOLD, 17f, Theme.MUTED);

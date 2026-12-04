@@ -16,7 +16,8 @@ import java.util.concurrent.TimeUnit;
  * 플레이어 두 명의 접속을 받고, 두 명이 모두 입장하면 게임을 시작시킨다.
  *
  * 게임 중에 한 명이 나가면 남은 사람에게 LEAVE를 보내고 자리를 비워 둔다.
- * 그 자리에 다시 들어오면(같은 이름이면 같은 번호로) 남은 사람에게 REJOIN을 보낸다.
+ * 비워 둔 자리는 나간 사람의 것이라, 같은 닉네임으로 다시 들어온 사람만 그 자리에 들어가 보드와 점수를 이어받고
+ * 남은 사람에게 REJOIN을 보낸다. 다른 닉네임은 ROOM_FULL로 거부한다.
  * 둘 다 나가면 처음 상태로 돌아가 새 게임을 시작할 수 있다.
  *
  * 게임이 시작되면 GameRoom이 게임 상태의 원본을 갖는다. 클라이언트의 PLACE 요청을 판정하고,
@@ -79,8 +80,12 @@ final class GameServer {
             return false;
         }
 
-        // 게임이 시작된 뒤에 같은 이름이 같은 자리로 돌아오면 재접속이다.
-        boolean returning = started && name.equals(names[slot]);
+        // 게임 중의 빈자리는 나간 사람의 것이다. 같은 닉네임으로 돌아온 사람만 들어와 이어서 할 수 있다.
+        // (다른 닉네임이 들어오면 나간 사람의 보드와 점수를 남이 이어받게 된다.)
+        if (started && !name.equals(names[slot])) {
+            player.send(Protocol.encode(Protocol.REJECT, Protocol.REASON_ROOM_FULL));
+            return false;
+        }
         players[slot] = player;
         names[slot] = name;
         player.send(Protocol.encode(Protocol.WELCOME, slot));
@@ -95,7 +100,7 @@ final class GameServer {
             player.send(Protocol.encode(Protocol.START, names[0], names[1], room.remainingSeconds()));
             player.send(room.stateMessage());
             sendQuietly(players[otherSlot(slot)], Protocol.encode(Protocol.REJOIN, name));
-            System.out.println((returning ? "재접속: " : "새 플레이어 입장: ") + name);
+            System.out.println("재접속: " + name);
         }
         return true;
     }

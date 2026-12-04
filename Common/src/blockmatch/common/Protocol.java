@@ -15,7 +15,7 @@ public final class Protocol {
     public static final String REJECT = "REJECT";
     /** 서버 → 남은 클라이언트: "LEAVE|이름". 상대의 연결이 끊겼다. */
     public static final String LEAVE = "LEAVE";
-    /** 서버 → 남은 클라이언트: "REJOIN|이름". 게임이 시작된 뒤 빈자리에 플레이어가 다시 들어왔다. */
+    /** 서버 → 남은 클라이언트: "REJOIN|이름". 게임 중에 나갔던 플레이어가 같은 닉네임으로 다시 들어왔다. */
     public static final String REJOIN = "REJOIN";
     /** 클라이언트 → 서버: "PLACE|블록칸|행|열". 내 트레이의 블록을 내 보드에 놓겠다는 요청. */
     public static final String PLACE = "PLACE";
