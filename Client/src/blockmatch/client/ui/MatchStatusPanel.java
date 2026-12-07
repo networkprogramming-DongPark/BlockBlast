@@ -18,11 +18,13 @@ import java.awt.Rectangle;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * 두 보드 사이의 가운데 영역. 위에서부터 게임 이름, "VS"와 남은 시간, 안내 문구나 점수 연출(ClearBanner), 버튼을 놓는다.
+ * 두 보드 사이의 가운데 영역. 위에서부터 움직이는 게임 로고(GameTitleLogo, 메인 화면보다 작게), "VS"와 남은 시간, 안내 문구나 점수 연출(ClearBanner), 버튼을 놓는다.
  * 남은 시간은 START를 받은 시점부터 이 창에서 센다. 실제 종료는 서버의 GAMEOVER로 판단한다.
  */
 final class MatchStatusPanel extends JPanel {
     private static final int WIDTH = 220;
+    /** 위쪽 게임 로고의 폭. 로고는 가로:세로가 2:1이다. 메인 화면보다 작게 넣는다. */
+    private static final int LOGO_WIDTH = 210;
     private static final int NOTICE_MILLIS = 4000;
     /** 남은 시간이 이 이하면(초) 시계를 번쩍인다. 빨간색은 배경음악이 바뀌는 HURRY_SECONDS부터다. */
     private static final int FLASH_SECONDS = 10;
@@ -50,15 +52,17 @@ final class MatchStatusPanel extends JPanel {
         clearEvent.setRepeats(false);
 
         JPanel top = column();
-        JLabel title = label(Font.BOLD, 22f, Theme.TEXT);
-        title.setText("BlockBlast Duo");
-        JLabel subtitle = label(Font.PLAIN, 12.5f, Theme.MUTED);
-        subtitle.setText("1:1 실시간 대전");
+        // 글자 제목 대신 메인 화면과 같은 움직이는 로고를 작게 넣는다. (보이는 동안만 움직이고, 누르면 등장 효과가 다시 나온다)
+        GameTitleLogo logo = new GameTitleLogo();
+        Dimension logoSize = new Dimension(LOGO_WIDTH, LOGO_WIDTH / 2);
+        logo.setPreferredSize(logoSize);
+        logo.setMinimumSize(logoSize);
+        logo.setMaximumSize(logoSize);
+        logo.setAlignmentX(CENTER_ALIGNMENT);
         JLabel versus = label(Font.BOLD, 17f, Theme.MUTED);
         versus.setText("VS");
-        top.add(title);
-        top.add(subtitle);
-        top.add(Box.createVerticalStrut(34));
+        top.add(logo);
+        top.add(Box.createVerticalStrut(6));
         top.add(versus);
         top.add(Box.createVerticalStrut(10));
         top.add(time);
