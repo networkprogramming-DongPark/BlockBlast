@@ -52,7 +52,6 @@ final class ClientApp {
 
         gameFrame = frame;
         connection = newConnection;
-        records.clearFresh();
         mainFrame.setVisible(false);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);

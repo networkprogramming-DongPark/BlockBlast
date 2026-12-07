@@ -50,6 +50,8 @@ final class GameSession implements ServerConnection.GameListener {
     public void onStart(String firstPlayer, String secondPlayer, int seconds) {
         SwingUtilities.invokeLater(() -> {
             opponentPresent = true;
+            // 새 판이 시작되면(다시 하기 포함) 지난 판의 NEW 표시를 지운다. 이번 판에서 기록을 세우면 다시 붙는다.
+            records.clearFresh();
             frame.setPlayerNames(myNumber == 0 ? firstPlayer : secondPlayer, myNumber == 0 ? secondPlayer : firstPlayer);
             frame.startTimer(seconds);
         });
