@@ -108,7 +108,7 @@ public final class BestRecords implements MainFrame.RecordBook {
         return nickname != null && nickname.equals(freshName);
     }
 
-    /** 새 게임을 시작하면 NEW 표시를 지운다. */
+    /** 새 판이 시작되면(다시 하기 포함) NEW 표시를 지운다. GameSession이 START를 받을 때 부른다. */
     public void clearFresh() {
         freshName = null;
     }
