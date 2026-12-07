@@ -21,7 +21,6 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
 
@@ -44,7 +43,6 @@ final class ResultOverlay extends JComponent {
     private static final int STATUS_GAP = 34;
     private static final int BUTTON_GAP = 34;
     private static final int BUTTON_HEIGHT = 42;
-    private static final int ARC = 24;
 
     private static final Color GOLD_LIGHT = new Color(0xFFF1B8);
     private static final Color GOLD = new Color(0xFFD25E);
@@ -194,8 +192,6 @@ final class ResultOverlay extends JComponent {
         double t = (now() - shownAt) / 1000.0;
         Graphics2D g = Theme.smooth(graphics);
         g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
-        Shape area = new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), ARC, ARC);
-        g.clip(area);
         switch (mood) {
             case WIN -> paintWin(g, t);
             case LOSE -> paintLose(g, t);
@@ -213,7 +209,7 @@ final class ResultOverlay extends JComponent {
 
         // 남색으로 살짝 어둡게 한 뒤 가운데에 금빛이 번진다.
         fade(g, ease(t / 0.35), () -> {
-            g.setColor(new Color(0x10, 0x16, 0x3C, 165));
+            g.setColor(new Color(0x10, 0x16, 0x3C, 232));
             g.fillRect(0, 0, w, h);
             float pulse = (float) (0.8 + 0.2 * Math.sin(t * 2.4));
             float radius = Math.max(w, h) * 0.55f;
@@ -269,7 +265,7 @@ final class ResultOverlay extends JComponent {
 
         // 천천히 어두워지고 가장자리는 더 어둡다.
         float dark = ease(t / 1.2);
-        g.setColor(new Color(0x05, 0x07, 0x14, (int) (200 * dark)));
+        g.setColor(new Color(0x05, 0x07, 0x14, (int) (238 * dark)));
         g.fillRect(0, 0, w, h);
         g.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h * 0.45f), Math.max(w, h) * 0.75f,
                 new float[] {0f, 0.55f, 1f},
@@ -337,7 +333,7 @@ final class ResultOverlay extends JComponent {
         float cx = w / 2f;
         float cy = baseline() - titleSize() * 0.36f;
         fade(g, ease(t / 0.35), () -> {
-            g.setColor(new Color(0x10, 0x16, 0x3C, 175));
+            g.setColor(new Color(0x10, 0x16, 0x3C, 232));
             g.fillRect(0, 0, w, h);
             g.setPaint(new RadialGradientPaint(new Point2D.Float(cx, cy), Math.max(w, h) * 0.45f,
                     new float[] {0f, 1f}, new Color[] {alpha(SILVER, 70), alpha(SILVER, 0)}));
@@ -362,10 +358,10 @@ final class ResultOverlay extends JComponent {
             return;
         }
         int y = baseline() + DETAIL_GAP;
-        Color soft = mood == Mood.LOSE ? new Color(0xB3B9D1) : new Color(0xE6EAF8);
+        Color soft = mood == Mood.LOSE ? new Color(0xDDE1F0) : Color.WHITE;
         fade(g, appear, () -> {
-            centered(g, detail, Theme.font(Font.PLAIN, 15f), soft, y);
-            centered(g, scores, Theme.font(Font.BOLD, 15f), Color.WHITE, y + LINE_GAP);
+            centered(g, detail, Theme.font(Font.BOLD, 16f), soft, y);
+            centered(g, scores, Theme.font(Font.BOLD, 16f), Color.WHITE, y + LINE_GAP);
             if (!status.isEmpty()) {
                 centered(g, status, Theme.font(Font.BOLD, 16f), statusColor, y + LINE_GAP + STATUS_GAP - 4);
             }

@@ -62,6 +62,7 @@ public final class MainFrame extends JFrame {
     private final StartListener listener;
     private final RecordBook records;
     private final TrophyBanner trophy = new TrophyBanner();
+    private final IconButton soundButton = new IconButton(IconButton.Kind.SOUND, "소리 끄기");
 
     public MainFrame(String initialNickname, StartListener listener, RecordBook records) {
         super("BlockBlast Duo");
@@ -116,7 +117,12 @@ public final class MainFrame extends JFrame {
         c.insets = new Insets(0, 0, 0, 0);
         card.add(status, c);
 
-        Backdrop content = new Backdrop(logo, card);
+        soundButton.addActionListener(event -> {
+            SoundManager.setMuted(!SoundManager.isMuted());
+            showSoundState();
+        });
+
+        Backdrop content = new Backdrop(logo, card, soundButton);
         // 바탕을 누르면 입력 칸에서 초점이 빠져, 비어 있으면 안내 글자가 다시 보인다.
         content.setFocusable(true);
         content.addMouseListener(new MouseAdapter() {
@@ -141,9 +147,17 @@ public final class MainFrame extends JFrame {
     public void open(String message) {
         showStatus(message == null ? " " : message, false);
         refreshRecord();
+        showSoundState();
         setVisible(true);
         toFront();
         getContentPane().requestFocusInWindow();
+        SoundManager.startMenuMusic();
+    }
+
+    /** 게임 창에서 소리를 끄거나 켰을 수 있으므로, 버튼 모양을 지금 상태에 맞춘다. */
+    private void showSoundState() {
+        boolean muted = SoundManager.isMuted();
+        soundButton.setKind(muted ? IconButton.Kind.MUTED : IconButton.Kind.SOUND, muted ? "소리 켜기" : "소리 끄기");
     }
 
     private void tryStart() {
@@ -252,13 +266,17 @@ public final class MainFrame extends JFrame {
 
         private final JComponent logo;
         private final JComponent card;
+        /** 오른쪽 아래 구석의 소리 켜기·끄기 버튼. */
+        private final JComponent corner;
         private final javax.swing.Timer timer = new javax.swing.Timer(33, event -> repaintLanes());
         private final long startNanos = System.nanoTime();
 
-        Backdrop(JComponent logo, JComponent card) {
+        Backdrop(JComponent logo, JComponent card, JComponent corner) {
             super(null);
             this.logo = logo;
             this.card = card;
+            this.corner = corner;
+            add(corner);
             add(logo);
             add(card);
             // 화면이 실제로 보일 때만 블록을 움직인다.
@@ -299,6 +317,8 @@ public final class MainFrame extends JFrame {
             int top = Math.max(MARGIN / 2, (getHeight() - total) / 2);
             logo.setBounds((getWidth() - l.width) / 2, top, l.width, l.height);
             card.setBounds((getWidth() - c.width) / 2, top + l.height - BoardCard.LOGO_OVERLAP, c.width, c.height);
+            Dimension s = corner.getPreferredSize();
+            corner.setBounds(getWidth() - s.width - MARGIN / 2, getHeight() - s.height - MARGIN / 2, s.width, s.height);
         }
 
         @Override

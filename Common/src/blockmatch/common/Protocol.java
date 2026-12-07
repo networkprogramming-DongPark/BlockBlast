@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 public final class Protocol {
     public static final String JOIN = "JOIN";
     public static final String WELCOME = "WELCOME";
+    /** 서버 → 클라이언트: "START|이름0|이름1|남은시간초|카운트다운초". 카운트다운이 끝난 뒤부터 시간이 흐른다. */
     public static final String START = "START";
     /** 클라이언트 → 서버는 "CHAT|내용", 서버 → 클라이언트는 "CHAT|이름|내용". */
     public static final String CHAT = "CHAT";

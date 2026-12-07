@@ -97,7 +97,8 @@ final class GameServer {
             startGame();
         } else {
             // 다시 들어온 플레이어는 진행 중이던 보드와 점수, 남은 시간을 그대로 이어받는다.
-            player.send(Protocol.encode(Protocol.START, names[0], names[1], room.remainingSeconds()));
+            player.send(Protocol.encode(Protocol.START, names[0], names[1], room.remainingSeconds(),
+                    room.countdownSeconds()));
             player.send(room.stateMessage());
             sendQuietly(players[otherSlot(slot)], Protocol.encode(Protocol.REJOIN, name));
             System.out.println("재접속: " + name);
@@ -182,7 +183,8 @@ final class GameServer {
      */
     synchronized void place(ClientHandler sender, String values) throws IOException {
         int slot = indexOf(sender);
-        if (slot < 0 || room == null || room.isOver()) {
+        // 카운트다운이 끝나기 전에는 놓을 수 없다.
+        if (slot < 0 || room == null || room.isOver() || room.countdownSeconds() > 0) {
             sender.send(Protocol.encode(Protocol.REJECT, Protocol.REASON_NOT_PLAYING));
             return;
         }
@@ -219,10 +221,12 @@ final class GameServer {
     private void startGame() {
         started = true;
         Arrays.fill(wantsRematch, false);
-        room = new GameRoom(names[0], names[1], timeLimitSeconds);
+        room = new GameRoom(names[0], names[1], timeLimitSeconds, GameConfig.COUNTDOWN_SECONDS);
         GameRoom startedRoom = room;
-        timeUpTask = timer.schedule(() -> timeUp(startedRoom), timeLimitSeconds, TimeUnit.SECONDS);
-        String start = Protocol.encode(Protocol.START, names[0], names[1], timeLimitSeconds);
+        timeUpTask = timer.schedule(() -> timeUp(startedRoom),
+                timeLimitSeconds + GameConfig.COUNTDOWN_SECONDS, TimeUnit.SECONDS);
+        String start = Protocol.encode(Protocol.START, names[0], names[1], timeLimitSeconds,
+                GameConfig.COUNTDOWN_SECONDS);
         String state = room.stateMessage();
         for (ClientHandler each : players) {
             sendQuietly(each, start);

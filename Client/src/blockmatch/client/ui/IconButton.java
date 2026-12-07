@@ -15,7 +15,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
-/** 가운데 아래의 흰 사각 버튼. 아이콘을 선으로 그리고, 안 읽은 메시지 수를 오른쪽 위에 표시할 수 있다. */
+/** 가운데 아래의, 두께가 있고 누르면 내려가는 흰 사각 버튼. 아이콘을 선으로 그리고, 안 읽은 메시지 수를 오른쪽 위에 표시할 수 있다. */
 final class IconButton extends JButton {
     enum Kind { EMOTICON, CHAT, SOUND, MUTED, EXIT }
 
@@ -64,11 +64,12 @@ final class IconButton extends JButton {
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = Theme.smooth(graphics);
         boolean highlight = active || getModel().isRollover();
-        Theme.paintCard(g, getWidth(), getHeight(), 24, highlight ? Theme.ACCENT_SOFT : Theme.CARD,
-                active ? Theme.ACCENT : null);
+        int press = getModel().isArmed() && getModel().isPressed() ? 3 : 0;
+        Theme.paintRaised(g, 0, 0, getWidth(), getHeight(), 22, highlight ? Theme.ACCENT_SOFT : Theme.CARD,
+                active ? Theme.ACCENT : Theme.RAISED_BORDER, active ? Theme.ACCENT : Theme.RAISED_SIDE, press);
 
         Graphics2D icon = (Graphics2D) g.create();
-        icon.translate((getWidth() - ICON) / 2.0, (getHeight() - 3 - ICON) / 2.0);
+        icon.translate((getWidth() - ICON) / 2.0, (getHeight() - Theme.LIP - ICON) / 2.0 + press);
         icon.setColor(Theme.TEXT);
         icon.setStroke(new BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (kind) {

@@ -5,8 +5,6 @@ import blockmatch.common.GameConfig;
 import blockmatch.common.PlayerState;
 
 import javax.swing.JComponent;
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -15,9 +13,8 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.RoundRectangle2D;
 
-/** 보드 아래의 블록 트레이. 플레이어가 지금 놓을 수 있는 블록 3개를 흰 카드 세 장에 보여 준다. */
+/** 보드 아래의 블록 트레이. 플레이어가 지금 놓을 수 있는 블록 3개를 두께가 있는 흰 판 세 개에 보여 준다. */
 final class BlockTrayPanel extends JComponent {
     private static final int SLOT_COUNT = GameConfig.HAND_SIZE;
     private static final int GAP = 10;
@@ -80,7 +77,7 @@ final class BlockTrayPanel extends JComponent {
         Rectangle bounds = slotBounds(slot);
         int cell = cellSize();
         return new Point(bounds.x + (bounds.width - shape.getWidth() * cell) / 2,
-                bounds.y + (bounds.height - shape.getHeight() * cell) / 2);
+                bounds.y + (bounds.height - Theme.LIP - shape.getHeight() * cell) / 2);
     }
 
     void setHiddenSlot(int slot) {
@@ -113,14 +110,9 @@ final class BlockTrayPanel extends JComponent {
     }
 
     private static void paintSlot(Graphics2D g, Rectangle bounds, boolean highlight) {
-        RoundRectangle2D card = new RoundRectangle2D.Double(
-                bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2, 18, 18);
-        g.setColor(highlight ? Theme.ACCENT_SOFT : Theme.CARD);
-        g.fill(card);
-        Color border = highlight ? Theme.ACCENT : Theme.CARD_BORDER;
-        g.setColor(border);
-        g.setStroke(new BasicStroke(highlight ? 2f : 1f));
-        g.draw(card);
+        Theme.paintRaised(g, bounds.x, bounds.y, bounds.width, bounds.height, 20,
+                highlight ? Theme.ACCENT_SOFT : Theme.CARD, highlight ? Theme.ACCENT : Theme.RAISED_BORDER,
+                highlight ? Theme.ACCENT : Theme.RAISED_SIDE, 0);
     }
 
     private void paintShape(Graphics2D g, int slot, BlockShape shape) {
