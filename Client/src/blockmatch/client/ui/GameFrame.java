@@ -64,6 +64,12 @@ public final class GameFrame extends JFrame {
     private BooleanSupplier rematchSender = () -> false;
     /** 게임이 끝나면 게임 화면 위에 덮어 그리는 WIN/LOSE 화면. 새 게임이 시작되면 닫는다. */
     private final ResultOverlay resultOverlay = new ResultOverlay();
+    /** 게임 시작 전의 3, 2, 1 연출. */
+    private final CountdownOverlay countdownOverlay = new CountdownOverlay();
+    /** 채팅창과 그 둘레 여백. 채팅창과 함께 보이고 숨는다. */
+    private final JPanel chatSlot = new JPanel(new BorderLayout());
+    /** 카운트다운 중에는 블록을 놓지 않는다. */
+    private boolean countingDown;
     /** START를 받은 뒤부터 GAMEOVER를 받기 전까지 true. */
     private boolean playing;
     /** GAMEOVER를 받은 뒤에는 블록을 놓지 않는다. */
@@ -113,16 +119,24 @@ public final class GameFrame extends JFrame {
             emoticonMenu.show(emoticonButton, center - size.width / 2, -size.height - 8);
         });
 
-        JPanel root = new JPanel(new BorderLayout(MARGIN, 0));
+        // 결과 화면이 창 가장자리까지 덮도록, 여백은 겹쳐 두는 층의 안쪽(게임 화면)에 둔다.
+        JPanel game = new JPanel(new BorderLayout());
+        game.setOpaque(false);
+        game.setBorder(BorderFactory.createEmptyBorder(MARGIN, MARGIN, MARGIN, MARGIN));
+        game.add(new PlayArea(myColumn, status, opponentColumn));
+        chatSlot.setOpaque(false);
+        chatSlot.setBorder(BorderFactory.createEmptyBorder(MARGIN, 0, MARGIN, MARGIN));
+        chatSlot.add(chatPanel);
+        JPanel root = new JPanel(new BorderLayout());
         root.setBackground(Theme.BACKGROUND);
-        root.setBorder(BorderFactory.createEmptyBorder(MARGIN, MARGIN, MARGIN, MARGIN));
-        root.add(stack(new PlayArea(myColumn, status, opponentColumn), resultOverlay), BorderLayout.CENTER);
-        root.add(chatPanel, BorderLayout.EAST);
+        root.add(stack(game, countdownOverlay, resultOverlay), BorderLayout.CENTER);
+        root.add(chatSlot, BorderLayout.EAST);
         setContentPane(root);
         new BlockDragHandler(this, me, myTray, myBoard, this::requestPlace);
 
         // 창 크기는 채팅창 없이 게임 화면만으로 정한다. 채팅창은 닫힌 채로 시작한다.
         chatPanel.setVisible(false);
+        chatSlot.setVisible(false);
         pack();
         setMinimumSize(getSize());
         SoundManager.preload();
@@ -160,8 +174,8 @@ public final class GameFrame extends JFrame {
         if (result.lineCount() == 0) {
             return;
         }
-        // 내 점수와 콤보는 가운데 연출이 보여 주므로, 보드 위 글자는 상대 보드에만 띄운다.
-        (mine ? myBoard : opponentBoard).playClear(result, combo, !mine);
+        // 내 점수와 콤보는 가운데 연출이 보여 주고 상대 것은 보여 주지 않으므로, 보드 위에는 글자를 띄우지 않는다.
+        (mine ? myBoard : opponentBoard).playClear(result, combo, false);
         SoundManager.play(SoundManager.Sound.BURST, gain, EffectConfig.FLASH_MILLIS);
         if (result.lineCount() >= 2) {
             SoundManager.Sound more = result.lineCount() >= 3 ? SoundManager.Sound.MULTI3 : SoundManager.Sound.MULTI;
@@ -174,13 +188,15 @@ public final class GameFrame extends JFrame {
         chatPanel.appendNotice(message);
     }
 
-    /** 받은 채팅을 표시한다. 이모티콘이면 보낸 사람의 점수 옆에도 잠시 보여 준다. EDT에서 호출해야 한다. */
+    /** 받은 채팅을 표시한다. 이모티콘은 보낸 사람의 점수 옆에도 잠시 보여 주고, 채팅창이 닫혀 있으면 말도 말풍선으로 보여 준다. EDT에서 호출해야 한다. */
     public void showChat(String name, String text) {
         boolean mine = name.equals(me.getName());
         chatPanel.appendChat(name, text, mine);
         Emoticon emoticon = Emoticon.of(text);
         if (emoticon != null) {
             (mine ? myInfo : opponentInfo).showEmoticon(emoticon);
+        } else if (!chatPanel.isVisible()) {
+            (mine ? myInfo : opponentInfo).showSpeech(text);
         }
         if (!chatPanel.isVisible() && !mine) {
             unreadCount++;
@@ -230,10 +246,10 @@ public final class GameFrame extends JFrame {
     }
 
     /**
-     * START를 받으면 남은 시간 표시를 시작한다. 다시 들어온 경우에는 남은 시간부터 센다.
-     * 다시 하기로 새 게임이 시작된 경우에는 결과 화면을 닫는다. EDT에서 호출해야 한다.
+     * START를 받으면 3, 2, 1을 센 뒤 남은 시간 표시와 게임 곡을 시작한다. 다시 들어온 경우에는 countdown이 0이라
+     * 바로 남은 시간부터 센다. 다시 하기로 새 게임이 시작된 경우에는 결과 화면을 닫는다. EDT에서 호출해야 한다.
      */
-    public void startTimer(int seconds) {
+    public void startGame(int seconds, int countdown) {
         if (resultOverlay.isVisible()) {
             resultOverlay.close();
             showMessage("새 게임을 시작합니다.");
@@ -241,6 +257,20 @@ public final class GameFrame extends JFrame {
         playing = true;
         gameOver = false;
         opponentColumn.setStatus("● 플레이 중", Theme.GREEN);
+        countingDown = countdown > 0;
+        if (!countingDown) {
+            countdownOverlay.cancel();
+            beginMatch(seconds);
+            return;
+        }
+        // 세는 소리가 잘 들리도록 음악을 멈추고, 시계는 제한 시간을 보여 준 채 기다린다.
+        SoundManager.stopMusic();
+        status.showReady(seconds);
+        countdownOverlay.start(countdown, () -> beginMatch(seconds));
+    }
+
+    private void beginMatch(int seconds) {
+        countingDown = false;
         status.startCountdown(seconds);
         SoundManager.startMusic(seconds);
     }
@@ -256,6 +286,8 @@ public final class GameFrame extends JFrame {
     public void showGameOver(Boolean win, String detail, boolean timeUp) {
         playing = false;
         gameOver = true;
+        countingDown = false;
+        countdownOverlay.cancel();
         // 승리·패배 효과음이 잘 들리도록 배경음악을 멈춘다.
         SoundManager.stopMusic();
         opponentColumn.setStatus("게임 종료", Theme.MUTED);
@@ -307,14 +339,19 @@ public final class GameFrame extends JFrame {
     public void refresh() {
         myInfo.setScore(me.getScore());
         opponentInfo.setScore(opponent.getScore());
+        int turn = status.showScores(me.getScore(), opponent.getScore());
+        // 역전 글자는 점수 막대가 보여 주고, 여기서는 효과음만 낸다.
+        if (turn != 0 && !gameOver) {
+            SoundManager.play(turn > 0 ? SoundManager.Sound.TURN_UP : SoundManager.Sound.TURN_DOWN, 0f, 0);
+        }
         myBoard.repaint();
         opponentBoard.repaint();
         myTray.repaint();
         opponentTray.repaint();
     }
 
-    /** 게임 화면과 결과 화면을 같은 자리에 겹쳐 둔다. 결과 화면이 위에 온다. */
-    private static JLayeredPane stack(Component game, Component overlay) {
+    /** 게임 화면, 카운트다운, 결과 화면을 같은 자리에 겹쳐 둔다. 뒤에 준 것이 위에 온다. */
+    private static JLayeredPane stack(Component game, Component countdown, Component result) {
         JLayeredPane layers = new JLayeredPane() {
             @Override
             public void doLayout() {
@@ -329,11 +366,15 @@ public final class GameFrame extends JFrame {
             }
         };
         layers.add(game, JLayeredPane.DEFAULT_LAYER);
-        layers.add(overlay, JLayeredPane.PALETTE_LAYER);
+        layers.add(countdown, JLayeredPane.PALETTE_LAYER);
+        layers.add(result, JLayeredPane.MODAL_LAYER);
         return layers;
     }
 
     private boolean requestPlace(int handIndex, int row, int col) {
+        if (countingDown) {
+            return true;
+        }
         if (gameOver) {
             showMessage("게임이 끝나 더 이상 블록을 놓을 수 없습니다.");
             return true;
@@ -360,9 +401,13 @@ public final class GameFrame extends JFrame {
     private void toggleChat() {
         boolean show = !chatPanel.isVisible();
         chatPanel.setVisible(show);
+        chatSlot.setVisible(show);
         chatButton.setActive(show);
         revalidate();
         if (show) {
+            // 채팅창에서 전부 읽을 수 있고, 화면이 좁아지면 말풍선은 잘리므로 지운다.
+            myInfo.clearSpeech();
+            opponentInfo.clearSpeech();
             unreadCount = 0;
             chatButton.setBadge(0);
             chatPanel.focusInput();

@@ -47,13 +47,13 @@ final class GameSession implements ServerConnection.GameListener {
     }
 
     @Override
-    public void onStart(String firstPlayer, String secondPlayer, int seconds) {
+    public void onStart(String firstPlayer, String secondPlayer, int seconds, int countdown) {
         SwingUtilities.invokeLater(() -> {
             opponentPresent = true;
             // 새 판이 시작되면(다시 하기 포함) 지난 판의 NEW 표시를 지운다. 이번 판에서 기록을 세우면 다시 붙는다.
             records.clearFresh();
             frame.setPlayerNames(myNumber == 0 ? firstPlayer : secondPlayer, myNumber == 0 ? secondPlayer : firstPlayer);
-            frame.startTimer(seconds);
+            frame.startGame(seconds, countdown);
         });
     }
 
@@ -113,7 +113,7 @@ final class GameSession implements ServerConnection.GameListener {
             frame.showMessage("잘못된 게임 종료 메시지를 받았습니다.");
             return;
         }
-        String scores = " (내 점수 " + myScore + "점, 상대 점수 " + opponentScore + "점)";
+        String scores = String.format(" (내 점수 %,d점, 상대 점수 %,d점)", myScore, opponentScore);
         // 이기든 지든 내 점수가 지금까지의 최고 점수보다 높으면 최고 기록이 된다.
         if (records.record(view.getPlayer(ME).getName(), myScore)) {
             scores += " 최고 기록 경신!";

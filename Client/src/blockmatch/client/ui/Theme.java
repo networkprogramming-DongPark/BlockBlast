@@ -121,6 +121,31 @@ final class Theme {
         return g;
     }
 
+    /** paintRaised에서 아래로 보이는 옆면의 높이(px). */
+    static final int LIP = 5;
+    /** 트레이, 버튼처럼 두께가 있는 판의 테두리와 옆면 색. 보드의 남색을 옅게 한 것이다. */
+    static final Color RAISED_BORDER = new Color(0xC9CDE2);
+    static final Color RAISED_SIDE = new Color(0xB3B8D4);
+
+    /**
+     * 보드 블록처럼 아래에 두께가 있는 판. 윗면은 높이에서 LIP을 뺀 크기다.
+     *
+     * @param press 눌린 깊이(px). 윗면이 그만큼 내려간다.
+     */
+    static void paintRaised(Graphics2D graphics, int x, int y, int width, int height, int arc,
+                            Color fill, Color border, Color side, int press) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setColor(side);
+        g.fill(new RoundRectangle2D.Double(x + 1, y + LIP, width - 2, height - LIP, arc, arc));
+        RoundRectangle2D face = new RoundRectangle2D.Double(x + 2, y + 1 + press, width - 4, height - LIP - 2, arc, arc);
+        g.setColor(fill);
+        g.fill(face);
+        g.setColor(border);
+        g.setStroke(new BasicStroke(2f));
+        g.draw(face);
+        g.dispose();
+    }
+
     /** 아래쪽에 옅은 그림자가 있는 흰 카드. 그림자 높이만큼 카드는 높이보다 작게 그려진다. */
     static void paintCard(Graphics2D g, int width, int height, int arc, Color fill, Color border) {
         int shadow = 3;

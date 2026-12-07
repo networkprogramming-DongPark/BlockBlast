@@ -22,7 +22,7 @@ final class ServerConnection {
         void onWelcome(int number);
 
         /** seconds는 남은 제한 시간(초)이다. 처음 시작이면 전체 제한 시간, 다시 들어온 경우에는 남은 시간이다. */
-        void onStart(String firstPlayer, String secondPlayer, int seconds);
+        void onStart(String firstPlayer, String secondPlayer, int seconds, int countdown);
 
         /** parts는 STATE 메시지를 "|"로 나눈 것이다. */
         void onState(String[] parts);
@@ -150,7 +150,8 @@ final class ServerConnection {
             }
             case Protocol.START -> {
                 int seconds = parseNumber(parts[3]);
-                game.onStart(parts[1], parts[2], Math.max(0, seconds));
+                int countdown = parts.length >= 5 ? parseNumber(parts[4]) : 0;
+                game.onStart(parts[1], parts[2], Math.max(0, seconds), Math.max(0, countdown));
                 listener.accept("게임 시작: " + parts[1] + " vs " + parts[2] + " (남은 시간 " + parts[3] + "초)");
             }
             case Protocol.STATE -> game.onState(parts);

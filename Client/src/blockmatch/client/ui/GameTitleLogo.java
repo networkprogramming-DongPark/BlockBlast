@@ -11,7 +11,8 @@ import java.awt.event.HierarchyEvent;
 import java.awt.geom.AffineTransform;
 
 /**
- * 메인 화면의 게임 제목 로고. A안 시안 이미지를 조각(블록 더미, 제목, DUO 블록 3개, 작은 블록 2개, 강조선)으로 나눠 두고
+ * 게임 제목 로고. 메인 화면에서는 움직이고, 게임 화면에서는 플레이에 방해되지 않도록 멈춘 모습으로 그린다.
+ * A안 시안 이미지를 조각(블록 더미, 제목, DUO 블록 3개, 작은 블록 2개, 강조선)으로 나눠 두고
  * 겹쳐 그리면서 움직인다. 조각은 {@link LogoSprites}에 코드로 담겨 있어 별도 이미지 파일이 필요 없다.
  *
  * <ul>
@@ -30,6 +31,8 @@ final class GameTitleLogo extends JComponent {
     private static final double DUO_STEP_MILLIS = 130;
     private static final double DUO_DROP_MILLIS = 750;
     private static final double DUO_DROP_HEIGHT = 80;
+    /** 멈춘 로고를 그릴 때의 시각(ms). 등장 효과가 모두 끝난 뒤다. */
+    private static final double STILL_MILLIS = 3400;
 
     private final LogoSprites.Sprite stack = LogoSprites.stack();
     private final LogoSprites.Sprite title = LogoSprites.title();
@@ -48,8 +51,23 @@ final class GameTitleLogo extends JComponent {
     private final Timer timer = new Timer(FRAME_MILLIS, event -> tick());
     private long startNanos = System.nanoTime();
 
+    /** false면 타이머와 클릭 효과 없이 완성된 모습 그대로 있는다. */
+    private final boolean animated;
+
+    /** 움직이는 로고. */
     GameTitleLogo() {
+        this(true);
+    }
+
+    GameTitleLogo(boolean animated) {
+        this.animated = animated;
         setOpaque(false);
+        setPreferredSize(new Dimension((int) Math.round(LogoSprites.WIDTH * SCALE_AT_PREFERRED),
+                (int) Math.round(LogoSprites.HEIGHT * SCALE_AT_PREFERRED)));
+        setMinimumSize(new Dimension(LogoSprites.WIDTH / 2, LogoSprites.HEIGHT / 2));
+        if (!animated) {
+            return;
+        }
         setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -58,9 +76,6 @@ final class GameTitleLogo extends JComponent {
                 repaint();
             }
         });
-        setPreferredSize(new Dimension((int) Math.round(LogoSprites.WIDTH * SCALE_AT_PREFERRED),
-                (int) Math.round(LogoSprites.HEIGHT * SCALE_AT_PREFERRED)));
-        setMinimumSize(new Dimension(LogoSprites.WIDTH / 2, LogoSprites.HEIGHT / 2));
         // 창이 실제로 보일 때만 애니메이션을 돌린다. 게임이 끝나 메인 화면으로 돌아오면 등장 효과가 다시 나온다.
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & (HierarchyEvent.SHOWING_CHANGED | HierarchyEvent.DISPLAYABILITY_CHANGED)) != 0) {
@@ -95,7 +110,7 @@ final class GameTitleLogo extends JComponent {
 
     @Override
     protected void paintComponent(Graphics graphics) {
-        double t = (System.nanoTime() - startNanos) / 1_000_000.0;
+        double t = animated ? (System.nanoTime() - startNanos) / 1_000_000.0 : STILL_MILLIS;
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);

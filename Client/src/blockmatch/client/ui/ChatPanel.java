@@ -158,7 +158,7 @@ final class ChatPanel extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = Theme.smooth(graphics);
-        Theme.paintCard(g, getWidth(), getHeight(), 28, Theme.CARD, Theme.CARD_BORDER);
+        Theme.paintRaised(g, 0, 0, getWidth(), getHeight(), 28, Theme.CARD, Theme.RAISED_BORDER, Theme.RAISED_SIDE, 0);
         g.dispose();
     }
 

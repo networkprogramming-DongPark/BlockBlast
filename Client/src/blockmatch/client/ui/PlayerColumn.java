@@ -16,6 +16,8 @@ final class PlayerColumn extends JComponent {
     private static final int CAPTION_HEIGHT = 26;
     private static final int TRAY_HEIGHT = 96;
     private static final int GAP = 10;
+    /** 열의 위에서 보드 윗선까지의 높이. 가운데 영역의 점수판을 여기에 맞춘다. */
+    static final int BOARD_TOP = INFO_HEIGHT + CAPTION_HEIGHT + GAP * 2;
     /** 보드를 뺀 나머지의 높이. */
     static final int FIXED_HEIGHT = INFO_HEIGHT + CAPTION_HEIGHT + TRAY_HEIGHT + GAP * 3;
     private static final int BOARD_SIZE = 420;

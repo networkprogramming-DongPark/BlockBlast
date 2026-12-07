@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  * 음소거는 효과음과 배경음악 모두에 적용되며, 프로그램이 켜져 있는 동안 유지된다.
  */
 final class SoundManager {
-    enum Sound { PLACE, BURST, MULTI, MULTI3, VICTORY, DEFEAT }
+    enum Sound { PLACE, BURST, MULTI, MULTI3, VICTORY, DEFEAT, COUNT, GO, TURN_UP, TURN_DOWN }
 
     private static final float SAMPLE_RATE = 44_100f;
     /** 같은 소리를 겹쳐 낼 수 있는 수. */
@@ -41,7 +41,7 @@ final class SoundManager {
     private static BackgroundMusic.Track currentTrack = BackgroundMusic.SELECTED;
     /** 남은 시간이 적어지면 곡을 바꾸는 예약. 게임이 끝나거나 새로 시작하면 취소한다. */
     private static ScheduledFuture<?> hurryTask;
-    /** 게임이 진행 중이라 배경음악이 나와야 하면 true. 음소거를 풀면 이 값에 따라 다시 재생한다. */
+    /** 메인 화면이거나 게임이 진행 중이라 배경음악이 나와야 하면 true. 음소거를 풀면 이 값에 따라 다시 재생한다. */
     private static boolean musicWanted;
     /** 버튼(EDT)이 바꾸고 THREAD가 읽는다. */
     private static volatile boolean muted;
@@ -89,6 +89,15 @@ final class SoundManager {
             } else {
                 play(BackgroundMusic.HURRY);
             }
+        });
+    }
+
+    /** 메인 화면 곡을 처음부터 반복 재생한다. 게임이 시작되면 startMusic이 게임 곡으로 바꾼다. */
+    static void startMenuMusic() {
+        THREAD.execute(() -> {
+            cancelHurry();
+            musicWanted = true;
+            play(BackgroundMusic.MENU);
         });
     }
 
@@ -258,6 +267,40 @@ final class SoundManager {
                 }
                 yield wave;
             }
+            // 3, 2, 1을 셀 때의 짧은 "삑".
+            case COUNT -> {
+                double[] wave = silence(0.30);
+                addSweep(wave, 0, 660, 660, 0.30, 0.08);
+                yield wave;
+            }
+            // 시작할 때: 한 옥타브 높게 길게 울리는 "삐-".
+            case GO -> {
+                double[] wave = silence(0.70);
+                addSweep(wave, 0, 1320, 1320, 0.26, 0.22);
+                addSweep(wave, 0, 990, 990, 0.14, 0.22);
+                yield wave;
+            }
+            // 내가 역전했을 때: 8비트 게임의 파워업처럼 빠르게 치솟고 마지막 음이 울린다.
+            case TURN_UP -> {
+                double[] wave = silence(0.75);
+                double[] notes = {523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0};
+                for (int i = 0; i < notes.length; i++) {
+                    addSquare(wave, i * 0.045, notes[i], 0.040, 0.045);
+                }
+                addSquare(wave, 0.27, 2093.0, 0.040, 0.34);
+                addSquare(wave, 0.27, 1046.5, 0.025, 0.34);
+                yield wave;
+            }
+            // 역전당했을 때: 같은 음색으로 내려가고 낮은 음에서 끝난다.
+            case TURN_DOWN -> {
+                double[] wave = silence(0.75);
+                double[] notes = {784.0, 622.3, 523.3, 415.3, 329.6};
+                for (int i = 0; i < notes.length; i++) {
+                    addSquare(wave, i * 0.07, notes[i], 0.040, 0.07);
+                }
+                addSquare(wave, 0.35, 261.6, 0.048, 0.32);
+                yield wave;
+            }
             // 졌을 때: 낮게 반음씩 내려가는 세 음과 마지막에 길게 늘어지며 처지는 음.
             case DEFEAT -> {
                 double[] wave = silence(1.9);
@@ -282,6 +325,17 @@ final class SoundManager {
 
     private static double[] silence(double seconds) {
         return new double[(int) (SAMPLE_RATE * Math.max(seconds, MIN_SECONDS))];
+    }
+
+    /** at초부터 seconds초 동안 8비트 느낌의 사각파를 더한다. 뒤로 갈수록 작아진다. */
+    private static void addSquare(double[] wave, double at, double frequency, double volume, double seconds) {
+        int first = (int) (at * SAMPLE_RATE);
+        int last = Math.min(wave.length, first + (int) (seconds * SAMPLE_RATE));
+        for (int i = first; i < last; i++) {
+            double t = (i - first) / (double) SAMPLE_RATE;
+            double edge = Math.min(1, Math.min(t / 0.003, (seconds - t) / 0.008));
+            wave[i] += Math.signum(Math.sin(2 * Math.PI * frequency * t)) * volume * edge * (1 - 0.6 * t / seconds);
+        }
     }
 
     /** at초부터 높이가 from에서 to로 바뀌며 decay초 단위로 작아지는 사인파를 더한다. */

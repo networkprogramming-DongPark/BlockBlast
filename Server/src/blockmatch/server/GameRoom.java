@@ -24,17 +24,20 @@ final class GameRoom {
     private final GameRules rules = new GameRules(new Random());
     /** 플레이어별로 연속해서 줄을 지운 배치 횟수. 2번 이상 이어지면 보너스 점수를 준다. */
     private final int[] combos = new int[GameConfig.PLAYER_COUNT];
+    /** 카운트다운이 끝나 게임이 실제로 시작되는 시각(System.currentTimeMillis 기준). */
+    private final long startMillis;
     /** 제한 시간이 끝나는 시각(System.currentTimeMillis 기준). */
     private final long endMillis;
     private boolean over;
     private String gameOverMessage;
 
-    GameRoom(String firstPlayer, String secondPlayer, int timeLimitSeconds) {
+    GameRoom(String firstPlayer, String secondPlayer, int timeLimitSeconds, int countdownSeconds) {
         state = new GameState(firstPlayer, secondPlayer);
         for (int i = 0; i < GameConfig.PLAYER_COUNT; i++) {
             rules.refillHandIfEmpty(state.getPlayer(i));
         }
-        endMillis = System.currentTimeMillis() + timeLimitSeconds * 1000L;
+        startMillis = System.currentTimeMillis() + countdownSeconds * 1000L;
+        endMillis = startMillis + timeLimitSeconds * 1000L;
     }
 
     /**
@@ -91,9 +94,14 @@ final class GameRoom {
         return over;
     }
 
-    /** 남은 시간(초). 재접속한 플레이어에게 보내는 START에 쓴다. */
+    /** 카운트다운의 남은 시간(초). 게임이 시작됐으면 0. */
+    int countdownSeconds() {
+        return (int) Math.max(0, (startMillis - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    /** 남은 시간(초). 카운트다운 중에는 제한 시간 전체다. 재접속한 플레이어에게 보내는 START에 쓴다. */
     int remainingSeconds() {
-        long remaining = endMillis - System.currentTimeMillis();
+        long remaining = endMillis - Math.max(startMillis, System.currentTimeMillis());
         return (int) Math.max(0, (remaining + 999) / 1000);
     }
 
