@@ -13,11 +13,7 @@
 
 ### 🎥 시연 영상
 
-<a href="./docs/video/demo.mp4">
-  <img width="480" src="./docs/images/video-thumbnail.jpg" alt="BlockBlast Duo 시연 영상">
-</a>
-
-[▶️ 시연 영상 보기 (5분 44초)](./docs/video/demo.mp4)
+https://github.com/user-attachments/assets/5bffe9e5-7f6b-4dc9-b477-dbd935a97d69
 
 ---
 
